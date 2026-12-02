@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import shutil
 import tempfile
@@ -64,7 +65,11 @@ class PublishLectureTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            has_pandoc = shutil.which("pandoc") is not None
+            has_pandoc = (
+                shutil.which("pandoc") is not None
+                and importlib.util.find_spec("bs4") is not None
+                and importlib.util.find_spec("PIL") is not None
+            )
             result = publish_workdir(
                 root,
                 workdir,
@@ -83,6 +88,18 @@ class PublishLectureTests(unittest.TestCase):
             self.assertIn("当前共 1 门课程与专题、2 讲、2 页正课讲义", (root / "README.md").read_text(encoding="utf-8"))
             self.assertIn("currently 1 courses and collections, 2 lectures, and 2 lecture pages", (root / "README.en.md").read_text(encoding="utf-8"))
             self.assertEqual(manifest_stats(root), {"course_count": 1, "lecture_count": 2, "page_count": 2})
+
+    def test_bilingual_readme_structural_parity(self):
+        zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        zh_h2 = [line for line in zh.splitlines() if line.startswith("## ")]
+        en_h2 = [line for line in en.splitlines() if line.startswith("## ")]
+        self.assertEqual(len(zh_h2), len(en_h2), "H2 section count drifted between README.md and README.en.md")
+        self.assertEqual(zh.count("\n```"), en.count("\n```"), "Code fence count drifted between READMEs")
+        self.assertEqual(zh.count("|---|"), en.count("|---|"), "Table count drifted between READMEs")
+        for script_path in sorted((ROOT / "scripts").glob("*.py")):
+            self.assertIn(script_path.name, zh, f"{script_path.name} missing from README.md")
+            self.assertIn(script_path.name, en, f"{script_path.name} missing from README.en.md")
 
 
 if __name__ == "__main__":

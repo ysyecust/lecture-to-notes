@@ -26,6 +26,74 @@ UNITS = (
     r"年|个月|月|天|小时|分钟|秒|毫秒|层|步|种|片|吨|克|公斤|千克|米|寸|次|张|台|颗|位|条|款|家|人|"
     r"%|％|nm|μm|um|mm|cm|km|GHz|MHz|kHz|Hz|TB|GB|MB|KB|ms|K|W|kW|MW|V|A|mA|ppm|ppb|x|X|×"
 )
+UNIT_EQUIVALENTS: dict[str, tuple[str, ...]] = {
+    "纳米": ("纳米", "nm"),
+    "nm": ("纳米", "nm"),
+    "微米": ("微米", "μm", "um"),
+    "μm": ("微米", "μm", "um"),
+    "um": ("微米", "μm", "um"),
+    "毫米": ("毫米", "mm"),
+    "mm": ("毫米", "mm"),
+    "厘米": ("厘米", "cm"),
+    "cm": ("厘米", "cm"),
+    "公里": ("公里", "千米", "km"),
+    "千米": ("公里", "千米", "km"),
+    "km": ("公里", "千米", "km"),
+    "英寸": ("英寸", "寸", "inch", "in"),
+    "寸": ("英寸", "寸", "inch", "in"),
+    "英尺": ("英尺", "ft"),
+    "埃": ("埃", "Å", "angstrom", "AA"),
+    "摄氏度": ("摄氏度", "℃", "度", "°C", "C"),
+    "℃": ("摄氏度", "℃", "度", "°C", "C"),
+    "度": ("摄氏度", "℃", "度", "°C", "C"),
+    "倍": ("倍", "x", "X", "×"),
+    "x": ("倍", "x", "X", "×"),
+    "X": ("倍", "x", "X", "×"),
+    "×": ("倍", "x", "X", "×"),
+    "亿美元": ("亿美元", "亿"),
+    "亿元": ("亿元", "亿"),
+    "万美元": ("万美元", "万"),
+    "万元": ("万元", "万"),
+    "亿": ("亿", "亿元", "亿美元"),
+    "万": ("万", "万元", "万美元"),
+    "千": ("千", "k", "K"),
+    "百": ("百",),
+    "美元": ("美元", "$", "USD"),
+    "元": ("元", "块", "RMB", "CNY"),
+    "年": ("年",),
+    "个月": ("个月", "月"),
+    "月": ("个月", "月"),
+    "天": ("天", "日"),
+    "小时": ("小时", "h", "hr", "hrs"),
+    "分钟": ("分钟", "分", "min"),
+    "秒": ("秒", "s", "sec"),
+    "毫秒": ("毫秒", "ms"),
+    "ms": ("毫秒", "ms"),
+    "米": ("米", "m"),
+    "吨": ("吨", "t"),
+    "公斤": ("公斤", "千克", "kg"),
+    "千克": ("公斤", "千克", "kg"),
+    "克": ("克", "g"),
+    "%": ("%", "％", "百分比", "百分之"),
+    "％": ("%", "％", "百分比", "百分之"),
+    "KB": ("KB", "KiB", "K"),
+    "MB": ("MB", "MiB", "M"),
+    "GB": ("GB", "GiB", "G"),
+    "TB": ("TB", "TiB", "T"),
+    "Hz": ("Hz",),
+    "kHz": ("kHz",),
+    "MHz": ("MHz",),
+    "GHz": ("GHz",),
+    "K": ("K", "开尔文"),
+    "W": ("W", "瓦"),
+    "kW": ("kW", "千瓦"),
+    "MW": ("MW", "兆瓦"),
+    "V": ("V", "伏"),
+    "A": ("A", "安"),
+    "mA": ("mA", "毫安"),
+    "ppm": ("ppm",),
+    "ppb": ("ppb",),
+}
 NUMBER = r"\d+(?:[.,]\d+)*"
 CLAIM_RE = re.compile(
     rf"({NUMBER}(?:\s*[-–~到至]\s*{NUMBER})?)\s*({UNITS})(?![A-Za-z])"
@@ -104,9 +172,12 @@ def flatten_tex(tex: str) -> str:
     body = tex.split(r"\begin{document}", 1)[1] if r"\begin{document}" in tex else tex
     body = re.sub(r"(?<!\\)%[^\n]*", "", body)
     body = re.sub(r"\\(?:,|;|!|quad|qquad|thinspace)", "", body)
+    body = re.sub(r"(?:\^\s*)?\\circ\s*(?:\\(?:mathrm|text)\{C\}|C(?![A-Za-z]))", "℃", body)
+    body = re.sub(r"\\(?:degC|celsius)(?![A-Za-z])", "℃", body)
+    body = re.sub(r"\\(?:angstrom|AA)(?![A-Za-z])", "Å", body)
+    body = re.sub(r"\\(?:um|micro)(?![A-Za-z])", "μm", body)
+    body = re.sub(r"\\nm(?![A-Za-z])", "nm", body)
     body = re.sub(r"\\(?:mathrm|text|textbf|textit|emph|mathbf|si|SI|num)\{([^{}]*)\}", r"\1", body)
-    body = re.sub(r"\\(?:degC|celsius)", "℃", body)
-    body = re.sub(r"\\(?:um|micro)", "μm", body)
     body = re.sub(r"\\%", "%", body)
     body = re.sub(r"[\$\{\}\^_~\\]", "", body)
     body = body.translate(str.maketrans("０１２３４５６７８９．", "0123456789."))
@@ -117,16 +188,65 @@ def numbers_in(value: str) -> list[str]:
     return re.findall(r"\d+(?:[.,]\d+)*", value)
 
 
+def _num_regex(num: str) -> re.Pattern[str]:
+    plain = num.replace(",", "")
+    variants = {num, plain}
+    if re.fullmatch(r"\d{4,}", plain):
+        variants.add(f"{int(plain):,}")
+    alts = "|".join(re.escape(v) for v in sorted(variants, key=len, reverse=True))
+    return re.compile(rf"(?<![\d.])(?:{alts})(?!(?:\.\d|\d))")
+
+
+_CONNECTOR_RE = re.compile(r"^[0-9/.,\-–~到至与和、()（）多余几]*$")
+
+
+def _unit_matches_adjacent(tail: str, equivalents: tuple[str, ...]) -> bool:
+    for token in equivalents:
+        if token.isascii() and token.isalpha():
+            m = re.search(rf"(?<![A-Za-z]){re.escape(token)}(?![A-Za-z])", tail)
+            if m and _CONNECTOR_RE.match(tail[:m.start()]):
+                return True
+        else:
+            idx = tail.find(token)
+            if idx != -1 and _CONNECTOR_RE.match(tail[:idx]):
+                return True
+    return False
+
+
 def claim_in_notes(value: str, flat: str) -> bool:
-    """Every number of the claim must appear in the flattened notes text."""
-    nums = numbers_in(value)
+    """Every number of the claim must appear in the flattened notes text with an adjacent equivalent unit."""
+    cleaned = value.strip()
+    match = CLAIM_RE.fullmatch(cleaned)
+    unit = match.group(2) if match else ""
+    nums = numbers_in(match.group(1) if match else cleaned)
     if not nums:
         return False
-    for num in nums:
-        plain = num.replace(",", "")
-        if plain not in flat and num not in flat:
-            return False
-    return True
+
+    equivalents = UNIT_EQUIVALENTS.get(unit, (unit,) if unit else ())
+    if len(nums) == 1:
+        num_pat = _num_regex(nums[0])
+        for hit in num_pat.finditer(flat):
+            if not equivalents:
+                return True
+            tail = flat[hit.end(): hit.end() + 16]
+            head = flat[max(0, hit.start() - 4): hit.start()] if unit in {"%", "％", "美元"} else ""
+            if _unit_matches_adjacent(tail, equivalents) or (head and any(t in head for t in equivalents)):
+                return True
+        return False
+
+    first_pat = _num_regex(nums[0])
+    second_pat = _num_regex(nums[-1])
+    for hit1 in first_pat.finditer(flat):
+        between = flat[hit1.end(): hit1.end() + 16]
+        hit2 = second_pat.search(between)
+        if not hit2 or not _CONNECTOR_RE.match(between[:hit2.start()]):
+            continue
+        if not equivalents:
+            return True
+        tail_start = hit1.end() + hit2.end()
+        if _unit_matches_adjacent(flat[tail_start: tail_start + 16], equivalents):
+            return True
+    return False
 
 
 def main(argv=None) -> int:

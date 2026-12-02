@@ -35,6 +35,10 @@ class CleanArtifactsTest(unittest.TestCase):
         touch(pdf_dir / "dl.log", b"log")
         touch(pdf_dir / "figures" / "fig_01.png", b"png")
         touch(pdf_dir / "frames" / "f_00001.png", b"png")
+        touch(pdf_dir / "quality" / "final_pages_contact_01.jpg", b"jpg")
+        touch(pdf_dir / "reader_first_review.txt", b"review")
+        touch(pdf_dir / "source_review.txt", b"review")
+        touch(pdf_dir / "semantic_samples.txt", b"samples")
         touch(pdf_dir / "handwritten-notes.txt", b"keep me")      # 陌生文件
         touch(base / "course_a" / "course.json", b"{}")            # 课程清单要留
 
@@ -65,6 +69,10 @@ class CleanArtifactsTest(unittest.TestCase):
             self.assertFalse((pdf_dir / "notes.aux").exists())
             self.assertFalse((pdf_dir / "dl.log").exists())
             self.assertFalse((pdf_dir / "frames").exists())
+            self.assertFalse((pdf_dir / "quality").exists())
+            self.assertFalse((pdf_dir / "reader_first_review.txt").exists())
+            self.assertFalse((pdf_dir / "source_review.txt").exists())
+            self.assertFalse((pdf_dir / "semantic_samples.txt").exists())
             self.assertTrue((pdf_dir / "handwritten-notes.txt").exists(), "陌生文件不能删")
             self.assertTrue((base / "course_a" / "course.json").exists())
 

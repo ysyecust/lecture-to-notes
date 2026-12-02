@@ -76,6 +76,15 @@ class CheckTests(unittest.TestCase):
     def test_missing_number_is_reported(self):
         self.assertFalse(extract_claims.claim_in_notes("1140度", self.flat))
 
+    def test_number_without_adjacent_equivalent_unit_is_rejected(self):
+        prose_only = extract_claims.flatten_tex(
+            r"\documentclass{article}\begin{document}第 20 讲，2026 年共 1140 人参加，延迟 200ms。\end{document}"
+        )
+        self.assertFalse(extract_claims.claim_in_notes("20ms", prose_only))
+        self.assertFalse(extract_claims.claim_in_notes("1140度", prose_only))
+        self.assertFalse(extract_claims.claim_in_notes("20人", prose_only))
+        self.assertTrue(extract_claims.claim_in_notes("200ms", prose_only))
+
     def test_cli_check_marks_rows_and_fails_on_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             srt = Path(tmp) / "audio.srt"

@@ -156,9 +156,24 @@ class LayoutGateTests(unittest.TestCase):
         """`figures` holds (file name, (width, height), panel) for each image and manifest row."""
         workdir = make_workdir(tmp)
         rows = ["figure\tframe\tstart\tend\ttopic\tpanel"]
-        for name, size, panel in figures:
+        fig_blocks = []
+        rendered_pages = []
+        for idx, (name, size, panel) in enumerate(figures, start=1):
             Image.new("RGB", size, (250, 250, 250)).save(workdir / "figures" / name)
             rows.append(f"figures/{name}\tf_0191.png\t00:47:30\t00:47:45\t注意力\t{panel}")
+            fig_blocks.append(
+                f"\\begin{{figure}}[H]\n\\includegraphics{{figures/{name}}}\n"
+                f"\\caption{{注意力配图第{idx}张\\vtag}}\n\\end{{figure}}\n\\srcnote{{00:47:30--00:47:45}}"
+            )
+            rendered_pages.append(f"注意力配图第{idx}张 视频画面时间区间：00:47:30–00:47:45。")
+        (workdir / "notes.tex").write_text(
+            "\\documentclass{article}\n\\begin{document}\n\\section{问题一}\n"
+            + "讲" * 3000 + "\n"
+            + "\n".join(fig_blocks) + "\n"
+            + "\\section{问题二}\\section{问题三}\\section{问题四}\\section{问题五}\n\\end{document}\n",
+            encoding="utf-8",
+        )
+        (workdir / "rendered.txt").write_text("\f".join(rendered_pages), encoding="utf-8")
         (workdir / "figure_manifest.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
         if layout is not None:
             (workdir / "layout.json").write_text(json.dumps(layout), encoding="utf-8")
@@ -272,6 +287,83 @@ class FigureBlockParsingTests(unittest.TestCase):
         self.assertEqual(stats["math_invalid"], 1)
         self.assertEqual(stats["overfull_bad"], 1)
         self.assertEqual(stats["undefined"], 1)
+
+
+class DeterministicHardeningTests(unittest.TestCase):
+    def test_rejects_cot_leakage_and_ignores_comments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = make_workdir(tmp)
+            commented = (workdir / "notes.tex").read_text(encoding="utf-8").replace(
+                r"\section{问题二}", "% TODO harmless comment\n\\section{问题二}"
+            )
+            (workdir / "notes.tex").write_text(commented, encoding="utf-8")
+            code, out = run(workdir)
+            self.assertEqual(code, 0, out)
+            self.assertIn("PASS no CoT/drafting leakage markers", out)
+
+            leaked = commented.replace(r"\section{问题三}", "本来想写流水账但这里不采用流水账结构。\n\\section{问题三}")
+            (workdir / "notes.tex").write_text(leaked, encoding="utf-8")
+            code, out = run(workdir)
+            self.assertEqual(code, 1)
+            self.assertIn("FAIL", out)
+            self.assertIn("leakage marker", out)
+
+    def test_rejects_manifest_tex_mismatch_and_invalid_timestamps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = make_workdir(tmp)
+            (workdir / "figure_manifest.tsv").write_text(
+                "figure\tframe\tstart\tend\ttopic\tpanel\n"
+                "figures/01_arc.jpg\tf_001.png\t00:03:57\t00:04:02\t电弧\tfull\n",
+                encoding="utf-8",
+            )
+            code, out = run(workdir)
+            self.assertEqual(code, 1)
+            self.assertIn("FAIL figure_manifest.tsv mismatch", out)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = make_workdir(tmp)
+            bad_time = (workdir / "notes.tex").read_text(encoding="utf-8").replace("06:29--06:34", "99:29--99:34")
+            (workdir / "notes.tex").write_text(bad_time, encoding="utf-8")
+            (workdir / "rendered.txt").write_text(
+                (workdir / "rendered.txt").read_text(encoding="utf-8").replace("06:29–06:34", "99:29–99:34"),
+                encoding="utf-8",
+            )
+            code, out = run(workdir)
+            self.assertEqual(code, 1)
+            self.assertIn("invalid figure timestamp interval", out)
+
+    def test_rejects_broken_teaching_atom_anchor_and_unexplained_multi_symbol_math(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = make_workdir(tmp)
+            (workdir / "teaching_atoms.tsv").write_text(
+                "atom\tstatus\tevidence\n核心论证\tok\tfig99_nonexistent.jpg\n",
+                encoding="utf-8",
+            )
+            code, out = run(workdir)
+            self.assertEqual(code, 1)
+            self.assertIn("teaching atom gaps or broken anchors remain", out)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = make_workdir(tmp)
+            tex = (workdir / "notes.tex").read_text(encoding="utf-8")
+            (workdir / "notes.tex").write_text(
+                tex.replace(r"\section{问题二}", "\\[ L = x^2 + y^2 \\]\n\\section{问题二}"),
+                encoding="utf-8",
+            )
+            code, out = run(workdir)
+            self.assertEqual(code, 1)
+            self.assertIn("missing symbol explanations", out)
+
+            (workdir / "notes.tex").write_text(
+                tex.replace(
+                    r"\section{问题二}",
+                    "\\[ L = x^2 + y^2 \\]\n其中 $L$ 为损失，$x,y$ 为分量。\n\\[ 0.99^{100} \\approx 0.366 \\]\n\\section{问题二}",
+                ),
+                encoding="utf-8",
+            )
+            code, out = run(workdir)
+            self.assertEqual(code, 0, out)
+            self.assertIn("PASS display math symbol lists present", out)
 
 
 if __name__ == "__main__":

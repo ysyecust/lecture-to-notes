@@ -172,8 +172,15 @@ python3 scripts/clean_artifacts.py <workdir> --drop-tex   # 连同 notes.tex 与
 │   ├── extract_claims.py       # 字幕/OCR 数值提取与讲义核对
 │   ├── verify_notes.py         # 交付门禁（篇幅密度、产物完整性、编译日志、图注同页）
 │   ├── clean_artifacts.py      # 工作目录中间产物白名单清理工具
+│   ├── prepare_cover.sh        # 封面格式转换（webp/png → jpg）
+│   ├── smart_crop.py           # 实验性课件区域裁剪检测（可选）
 │   ├── web_notes.py            # notes.tex → 网页正文转换与哈希/计数校验
-│   ├── build_site.py           # 静态站点构建（配合 site_catalog.py 与 pdf_inspector.py）
+│   ├── site_catalog.py         # 课程目录索引与 PDF 体积告警检查
+│   ├── pdf_inspector.py        # PDF 元数据探测、页数校验与封面缩略图生成
+│   ├── build_site.py           # 静态站点构建
+│   ├── publish_lecture.py      # 讲义一键归档、web_source 生成与 README 统计同步
+│   ├── validate_contribution.py # 社区 PR `content/inbox/` 边界与安全校验
+│   ├── release_notes.py        # 版本号、RELEASE_NOTES 与发布门禁校验
 │   └── install_skill.sh        # 安装 Skill 到本地 Agent 目录
 ├── skills/
 │   ├── lecture-to-notes/       # 核心视频转 LaTeX/PDF 讲义 Skill

@@ -118,9 +118,26 @@ def density_gate(workdir: Path, report: Report) -> None:
     atoms = workdir / "teaching_atoms.tsv"
     if atoms.exists():
         rows = [r for r in atoms.read_text(encoding="utf-8").splitlines()[1:] if r.strip()]
-        missing = [r for r in rows if len(r.split("\t")) < 2 or r.split("\t")[1] != "ok"]
-        print(f"teaching_atoms total={len(rows)} missing={len(missing)}")
-        report.emit("PASS" if not missing else "FAIL", "teaching atoms" if not missing else "teaching atom gaps remain")
+        bad_rows = []
+        broken_anchors = []
+        for row in rows:
+            cols = row.split("\t")
+            if len(cols) < 3 or cols[1].strip() != "ok" or not cols[2].strip():
+                bad_rows.append(row)
+                continue
+            evidence = cols[2].strip()
+            for img in re.findall(r"(fig[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp))", evidence):
+                if img not in tex:
+                    broken_anchors.append(f"{cols[0].strip()}: missing {img} in notes.tex")
+            for lbl in re.findall(r"((?:fig|sec|eq|tab):[A-Za-z0-9_-]+)", evidence):
+                if f"\\label{{{lbl}}}" not in tex:
+                    broken_anchors.append(f"{cols[0].strip()}: missing \\label{{{lbl}}} in notes.tex")
+        print(f"teaching_atoms total={len(rows)} missing={len(bad_rows)} broken_anchors={len(broken_anchors)}")
+        for msg in broken_anchors[:8]:
+            print("  ANCHOR", msg)
+        ok_atoms = not bad_rows and not broken_anchors
+        report.emit("PASS" if ok_atoms else "FAIL",
+                    "teaching atoms" if ok_atoms else "teaching atom gaps or broken anchors remain")
     else:
         report.emit("FAIL", "teaching_atoms.tsv missing")
 
@@ -369,7 +386,24 @@ def pdf_pages(pdf: Path | None, pdf_text: Path | None) -> list[str] | None:
     return [normalize_page(p) for p in raw.split("\f")]
 
 
-def figure_gate(workdir: Path, tex: str, pages: list[str] | None, report: Report) -> None:
+def _parse_ts_sec(ts: str) -> int | None:
+    parts = ts.strip().split(":")
+    if len(parts) not in (2, 3) or not all(p.isdigit() for p in parts):
+        return None
+    nums = [int(p) for p in parts]
+    if len(nums) == 2:
+        return nums[0] * 60 + nums[1]
+    return nums[0] * 3600 + nums[1] * 60 + nums[2]
+
+
+def _normalize_manifest_figure(name: str) -> str:
+    cleaned = Path(name.strip()).as_posix()
+    if "/" not in cleaned:
+        cleaned = f"figures/{cleaned}"
+    return cleaned
+
+
+def figure_gate(workdir: Path, tex: str, pages: list[str] | None, report: Report, duration_sec: float = 0.0) -> None:
     blocks = figure_blocks(tex)
     missing = [b for b in blocks if not b["file"].startswith("\\") and not (workdir / b["file"]).exists()]
     print(f"figures referenced={len(blocks)} missing_files={len(missing)}")
@@ -382,6 +416,52 @@ def figure_gate(workdir: Path, tex: str, pages: list[str] | None, report: Report
         report.emit("FAIL", f"{len(no_time)} figures without a time footnote (first at line {no_time[0]['line']}: {no_time[0]['file']})")
     else:
         report.emit("PASS", "every video-frame figure has a time footnote")
+
+    rows = manifest_rows(workdir / "figure_manifest.tsv")
+    if rows:
+        tex_figs = {Path(b["file"]).as_posix() for b in provenance}
+        man_figs = {_normalize_manifest_figure(r["figure"]) for r in rows if (r.get("figure") or "").strip()}
+        extra_in_tex = sorted(tex_figs - man_figs)
+        extra_in_manifest = sorted(man_figs - tex_figs)
+        if extra_in_tex or extra_in_manifest:
+            for item in extra_in_tex[:6]:
+                print(f"  UNLISTED_IN_MANIFEST {item}")
+            for item in extra_in_manifest[:6]:
+                print(f"  UNUSED_FROM_MANIFEST {item}")
+            report.emit("FAIL", f"figure_manifest.tsv mismatch (unlisted_in_manifest={len(extra_in_tex)}, unused_in_tex={len(extra_in_manifest)})")
+        else:
+            report.emit("PASS", f"figure_manifest.tsv matches notes.tex ({len(tex_figs)} figures)")
+    else:
+        report.emit("SKIP", "figure_manifest.tsv sync check (no manifest rows)")
+
+    bad_times = []
+    prev_start = -1
+    for b in provenance:
+        if not b["time"]:
+            continue
+        for seg in re.split(r"[与和、,]+", b["time"]):
+            bounds = [s for s in re.split(r"-{1,2}|–|—", seg.strip()) if s]
+            if not bounds:
+                continue
+            start_s = _parse_ts_sec(bounds[0])
+            end_s = _parse_ts_sec(bounds[-1]) if len(bounds) > 1 else start_s
+            if start_s is None or end_s is None:
+                bad_times.append(f"line {b['line']} {b['file']}: unparseable timestamp {seg!r}")
+                continue
+            if start_s > end_s:
+                bad_times.append(f"line {b['line']} {b['file']}: start > end in {seg!r}")
+            if duration_sec > 0 and (start_s > duration_sec + 15 or end_s > duration_sec + 15):
+                bad_times.append(f"line {b['line']} {b['file']}: timestamp {seg!r} exceeds duration {int(duration_sec)}s")
+            if prev_start >= 0 and start_s + 60 < prev_start:
+                print(f"  INFO line {b['line']} {b['file']}: timestamp {seg!r} jumps backward (reader-first reorder?)")
+            prev_start = start_s
+    for msg in bad_times[:8]:
+        print("  TIME", msg)
+    if bad_times:
+        report.emit("FAIL", f"{len(bad_times)} invalid figure timestamp interval(s)")
+    else:
+        report.emit("PASS", "figure timestamps valid")
+
     if pages is None:
         report.emit("SKIP", "figure/footnote same-page check (no PDF text; pass --pdf or --pdf-text)")
         return
@@ -405,6 +485,80 @@ def figure_gate(workdir: Path, tex: str, pages: list[str] | None, report: Report
             split += 1
             print(f"  NOFOOT {b['file']}: footnote '{b['time']}' not found in rendered text")
     report.emit("PASS" if split == 0 else "FAIL", "figure footnotes on the same page as captions" if split == 0 else f"{split} figures whose footnote is not on the caption page")
+
+
+LEAKAGE_RE = re.compile(
+    r"\b(?:TODO|FIXME|TBD)\b|\[待补充\]|【待补充】|本来想写|原本打算用|为了满足密度门禁|为凑字数|按提示词要求|这里不采用.{0,10}结构"
+)
+GREEK_VAR_RE = re.compile(
+    r"\\(?:alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|"
+    r"lambda|mu|nu|xi|pi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega|"
+    r"Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega)(?![A-Za-z])"
+)
+DISPLAY_MATH_RE = re.compile(r"\\\[(.*?)\\\]|\\begin\{equation\*?\}(.*?)\\end\{equation\*?\}", re.S)
+SYMBOL_CUE_WORDS = ("其中", "式中", "这里", "代表", "表示", "记为")
+
+
+def _strip_comments_and_code(tex: str) -> str:
+    body = tex.split(r"\begin{document}", 1)[1] if r"\begin{document}" in tex else tex
+    out_lines = []
+    in_code = False
+    for line in body.splitlines():
+        if r"\begin{lstlisting}" in line:
+            in_code = True
+        if in_code:
+            out_lines.append("")
+            if r"\end{lstlisting}" in line:
+                in_code = False
+            continue
+        out_lines.append(re.sub(r"(?<!\\)%.*$", "", line))
+    return "\n".join(out_lines)
+
+
+def prose_hygiene_gate(tex: str, report: Report) -> None:
+    body_offset = 0
+    if r"\begin{document}" in tex:
+        prefix = tex.split(r"\begin{document}", 1)[0]
+        body_offset = prefix.count("\n")
+    cleaned = _strip_comments_and_code(tex)
+    hits = []
+    for idx, line in enumerate(cleaned.splitlines(), start=1):
+        m = LEAKAGE_RE.search(line)
+        if m:
+            hits.append(f"line {body_offset + idx}: {m.group(0)!r}")
+    for msg in hits[:8]:
+        print("  LEAK", msg)
+    report.emit("PASS" if not hits else "FAIL",
+                "no CoT/drafting leakage markers" if not hits else f"{len(hits)} CoT/drafting leakage marker(s) found")
+
+
+def _math_variables(expr: str) -> set[str]:
+    cleaned = re.sub(r"\\(?:mathrm|text|textbf|textit|emph|operatorname|label|tag|begin|end)\{[^{}]*\}", " ", expr)
+    vars_found = set(GREEK_VAR_RE.findall(cleaned))
+    cleaned = GREEK_VAR_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"\\[A-Za-z]+\*?", " ", cleaned)
+    vars_found.update(re.findall(r"(?<![A-Za-z])[A-Za-z](?![A-Za-z])", cleaned))
+    return vars_found
+
+
+def math_symbol_gate(tex: str, report: Report) -> None:
+    body_offset = tex.split(r"\begin{document}", 1)[0].count("\n") if r"\begin{document}" in tex else 0
+    cleaned = _strip_comments_and_code(tex)
+    missing_lists = []
+    for match in DISPLAY_MATH_RE.finditer(cleaned):
+        expr = match.group(1) if match.group(1) is not None else (match.group(2) or "")
+        vars_found = _math_variables(expr)
+        if len(vars_found) < 2:
+            continue
+        tail = cleaned[match.end(): match.end() + 700]
+        if r"\begin{itemize}" in tail or any(cue in tail for cue in SYMBOL_CUE_WORDS):
+            continue
+        line_no = body_offset + cleaned.count("\n", 0, match.start()) + 1
+        missing_lists.append(f"line {line_no}: {len(vars_found)} symbols ({', '.join(sorted(vars_found)[:5])})")
+    for msg in missing_lists[:8]:
+        print("  MATH_SYM", msg)
+    report.emit("PASS" if not missing_lists else "FAIL",
+                "display math symbol lists present" if not missing_lists else f"{len(missing_lists)} multi-symbol display math block(s) missing symbol explanations")
 
 
 def web_gate(workdir: Path, tex_path: Path, report: Report) -> None:
@@ -458,8 +612,13 @@ def main(argv=None) -> int:
         log_gate(workdir / args.log, args.overfull_pt, report)
     if tex_path.exists():
         tex = tex_path.read_text(encoding="utf-8")
+        meta_path = workdir / "metadata.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+        duration_sec = float(meta.get("duration") or 0)
         pages = None if args.skip_pdf else pdf_pages(workdir / args.pdf, Path(args.pdf_text) if args.pdf_text else None)
-        figure_gate(workdir, tex, pages, report)
+        figure_gate(workdir, tex, pages, report, duration_sec=duration_sec)
+        prose_hygiene_gate(tex, report)
+        math_symbol_gate(tex, report)
     if args.check_web:
         web_gate(workdir, tex_path, report)
     print("OVERALL", "PASS" if report.ok else "FAIL")

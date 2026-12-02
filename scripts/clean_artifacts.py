@@ -26,7 +26,7 @@ DELIVERABLE_EXT = {'.pdf', '.md'}
 MD_NOT_DELIVERABLE = {'readme.md', 'outline.md'}
 
 # —— 中间产物（白名单：只有这些会被删）——
-DROP_DIRS = {'frames', 'slides', 'parts'}
+DROP_DIRS = {'frames', 'slides', 'parts', 'quality'}
 DROP_DIRS_WITH_TEX = DROP_DIRS | {'figures'}   # --drop-tex 时 figures/ 也没用了
 KEEP_SOURCE_DIRS = {'figures'}                  # tex 的输入图：默认保留，不算「未识别」
 DROP_IMAGE_DIRS = {'assets'}          # 只有 md 的图片目录会清孤图；figures/ 是 tex 输入
@@ -44,6 +44,8 @@ DROP_PATTERNS = [
     r'^verify_notes\.txt$',
     r'^verify_figures\.txt$',
     r'^(figure|frame)_verification\.txt$',
+    r'^(reader_first|source)_review\.txt$',
+    r'^semantic_samples\.txt$',
     r'^rendered_notes\.txt$',
     r'^transcript.*\.txt$',
     r'^rendered.*\.(aux|log|out|toc|fls|fdb_latexmk)$',

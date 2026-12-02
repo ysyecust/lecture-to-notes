@@ -152,4 +152,28 @@ L = x^2 + y^2
             self.assertEqual(result['id']['status'],'blocked');self.assertNotIn('web',item)
             self.assertFalse((output/'notes/id').exists());self.assertEqual(item['pdf'],'pdfs/a.pdf')
 
+    def test_course_source_directories_match_manifests_bidirectionally(self):
+        root = Path(__file__).resolve().parents[1]
+        for manifest_path in sorted((root / 'content/courses').glob('*/course.json')):
+            course_dir = manifest_path.parent
+            source_dir = course_dir / 'source'
+            if not source_dir.exists():
+                continue
+            data = json.loads(manifest_path.read_text(encoding='utf-8'))
+            expected = set()
+            for item in data.get('items', []):
+                ws = item.get('web_source')
+                if not ws:
+                    continue
+                tex_path = (course_dir / ws['tex']).resolve()
+                expected.add(tex_path)
+                for rel in ws.get('resources', {}):
+                    expected.add((tex_path.parent / rel).resolve())
+            actual = {
+                p.resolve()
+                for p in source_dir.rglob('*')
+                if p.is_file() and not p.name.startswith('.')
+            }
+            self.assertEqual(actual, expected, f'{course_dir.name}/source out of sync with course.json')
+
 if __name__=='__main__':unittest.main()

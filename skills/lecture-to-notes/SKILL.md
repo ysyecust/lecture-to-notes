@@ -305,6 +305,15 @@ canonicalize, or remove an optional `/video/<n>` suffix.
 
 ## Workflow
 
+### Phase Quick Router
+
+| Phase | Inputs | Primary Outputs | Read When Entering |
+|---|---|---|---|
+| **Step 0–1 (Acquisition)** | Video URL | `metadata.json`, `cover.jpg`, `video.*`, `audio.srt` | Step 0 & Phase 1 sections only |
+| **Phase 2 (Visuals & Frames)** | `video.*`, `audio.srt` | `bands.json`, `layout.json`, `frame_scores.json`, `figures/`, `figure_manifest.tsv`, `figure_verification.txt` | Phase 2 section only |
+| **Phase 3 (Authoring)** | `audio.srt`, `figures/` | `lecture_profile.json`, `teaching_atoms.tsv`, `numerical_claims.tsv`, `notes.tex` | Phase 3 & [references/reader-first-writing.md](references/reader-first-writing.md) |
+| **Phase 4 (Compile & Gate)** | `notes.tex`, `metadata.json` | `notes.pdf`, `verify_notes.txt` (`OVERALL PASS`), `rendered_notes.txt` | Phase 4 & `clean_artifacts.py` cleanup |
+
 ### Step 0 — Installation and host capability check (STOP on failure)
 
 Resolve the absolute assets directory from the loaded SKILL.md before running helpers.
@@ -902,15 +911,19 @@ line each, ending with `OVERALL PASS` or `OVERALL FAIL`:
 
 - **density** — `lecture_profile.json` mode and atom counts against `metadata.json`
   duration: CJK, figure, section, box, and display-math floors; `teaching_atoms.tsv`
-  all `ok`; `numerical_claims.tsv` all `in_notes=yes`;
+  all `ok` with non-empty `evidence` anchors (`fig_*.jpg` / `\label{...}`);
+  `numerical_claims.tsv` all `in_notes=yes` (checked with adjacent equivalent units);
 - **artifacts** — `figure_manifest.tsv`, `figure_verification.txt`, `audio.srt` non-empty;
 - **layout** — every `figure_manifest.tsv` image against `layout.json`, which must exist: in a
   composite video it names a panel and keeps that panel's pixel size (crop, never resize); when
   `layout.json` names partial candidates, no figure is wider than 2:1 without `panel=full`;
 - **compile log** — no `!` errors, no `Missing character`, no undefined references, no
   `invalid in math mode`, no `Overfull \hbox` above the threshold;
-- **figures** — every `\includegraphics` file exists, every video frame has a time
-  footnote, and (via `pdftotext`) the footnote renders on the same page as its caption.
+- **figures & math/prose hygiene** — every `\includegraphics` file exists and matches
+  `figure_manifest.tsv` bidirectionally, every video frame has a valid timestamp within video
+  duration whose footnote renders on the same page as its caption (via `pdftotext`), every
+  display math block with ≥2 distinct variable symbols explains them, and no CoT/drafting
+  leakage (`TODO`/`TBD`/`[待补充]`/meta-commentary) remains.
 
 If it prints `OVERALL FAIL`, fix the named item and rerun. Do not add formulas, figures,
 boxes, or prose that the source and reader do not need, and do not re-implement any of

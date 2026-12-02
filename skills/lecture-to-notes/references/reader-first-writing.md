@@ -144,3 +144,12 @@ question heading. Change it only when meaning, logic, emphasis, or readability i
 - Do transitions follow the logic rather than a fixed template?
 - Did density gates add teaching content rather than prose or visual filler?
 - Does the conclusion explain value and boundary without replaying the whole document?
+
+## 9. Positive calibration and anti-CoT-leakage
+
+Use positive structural exemplars rather than long negative word blacklists when calibrating tone:
+
+- **High-density mechanism prose (~95/100)**: State the problem boundary first, explain the concrete mechanism and condition under which it works or fails, cite measured values with units, and end on the engineering consequence (e.g., separating a pure state transition function from UI/IO lets deterministic replay test edge cases in milliseconds).
+- **Transcript-level recap (~75/100, revise)**: Narrates what the speaker clicked or said minute by minute ("接下来老师说……然后又提到……") without stating the causal mechanism or trade-off.
+
+Never let drafting or tool-execution reasoning leak into final prose or comments (no `TODO`/`TBD`, no `[待补充]`, and no meta-commentary such as “为了满足密度门禁” or “这里不采用流水账结构”). Write only the verified teaching explanation directly.

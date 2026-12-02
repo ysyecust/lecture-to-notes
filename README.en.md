@@ -172,8 +172,15 @@ Release workflow details are in [docs/releasing.md](docs/releasing.md) (Chinese)
 │   ├── extract_claims.py       # numerical-claim extraction and verification
 │   ├── verify_notes.py         # one-shot delivery gate (density, artifacts, compile log, footnotes)
 │   ├── clean_artifacts.py      # whitelist-based workspace artifact cleanup
+│   ├── prepare_cover.sh        # cover format conversion (webp/png → jpg)
+│   ├── smart_crop.py           # experimental slide-region detector (optional)
 │   ├── web_notes.py            # notes.tex → checked web article conversion
-│   ├── build_site.py           # static site builder (with site_catalog.py and pdf_inspector.py)
+│   ├── site_catalog.py         # course catalog index and PDF size budget checks
+│   ├── pdf_inspector.py        # PDF inspection, page count check, and thumbnail generation
+│   ├── build_site.py           # static site builder
+│   ├── publish_lecture.py      # one-step lecture archiver and README stats synchronizer
+│   ├── validate_contribution.py # community PR `content/inbox/` boundary & security check
+│   ├── release_notes.py        # version, RELEASE_NOTES, and release gate checker
 │   └── install_skill.sh        # installs skill into local agent directories
 ├── skills/
 │   ├── lecture-to-notes/       # main video → LaTeX/PDF lecture-notes skill
