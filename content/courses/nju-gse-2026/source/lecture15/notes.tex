@@ -1,0 +1,742 @@
+\documentclass[a4paper]{article}
+
+% CJK support: prefer ctex, fallback to XeTeX native line breaking
+\IfFileExists{ctex.sty}{
+  \usepackage[fontset=fandol]{ctex}
+}{
+  \usepackage{fontspec}
+  \XeTeXlinebreaklocale "zh"
+  \XeTeXlinebreakskip = 0pt plus 1pt
+  \IfFontExistsTF{Songti SC}{\setmainfont{Songti SC}}{%
+    \IfFontExistsTF{Noto Serif CJK SC}{\setmainfont{Noto Serif CJK SC}}{}%
+  }
+  \IfFontExistsTF{Heiti SC}{\setsansfont{Heiti SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setsansfont{Noto Sans CJK SC}}{}%
+  }
+}
+
+% Basic packages
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage[margin=2.5cm]{geometry}
+\emergencystretch=3em
+\usepackage[most]{tcolorbox}
+\usepackage{etoolbox}
+\usepackage{listings}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={南京大学生成式软件工程第15讲：开源软件生态},pdfauthor={lecture-to-notes}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{tikz}
+\IfFileExists{pgfplots.sty}{
+    \usepackage{pgfplots}
+    \pgfplotsset{compat=1.18}
+}{}
+
+% ===== Highlight boxes =====
+\newtcolorbox{knowledgebox}[1]{
+    enhanced, colback=black!2!white, colframe=black!65, colbacktitle=black!65,
+    coltitle=white, fonttitle=\bfseries, title={#1}, attach boxed title to top left={yshift=-2mm, xshift=2mm},
+    boxrule=1pt, sharp corners
+}
+
+\newtcolorbox{importantbox}[1]{
+    enhanced, colback=red!3!white, colframe=red!45!black, colbacktitle=red!45!black,
+    coltitle=white, fonttitle=\bfseries, title={#1}, sharp corners
+}
+
+\newtcolorbox{warningbox}[1]{
+    enhanced, colback=red!5!white, colframe=red!75!black, colbacktitle=red!75!black,
+    coltitle=white, fonttitle=\bfseries, title={#1}, sharp corners
+}
+
+\newtcolorbox{practicebox}[1]{
+    enhanced, colback=green!3!white, colframe=green!45!black, colbacktitle=green!45!black,
+    coltitle=white, fonttitle=\bfseries, title={#1}, sharp corners
+}
+
+% ===== Code listings =====
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    stringstyle=\color{red!60!black},
+    commentstyle=\color{green!50!black},
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    captionpos=b,
+    extendedchars=false
+}
+
+% ===== Figure provenance and unit macros =====
+\newcommand{\vtag}{\protect\footnotemark}
+\newcommand{\srcnote}[1]{\footnotetext{视频画面时间区间：#1。若为裁剪图，时间区间仍对应原视频画面。}}
+\newcommand{\degC}{\ensuremath{^{\circ}\mathrm{C}}}
+\newcommand{\um}{\ensuremath{\mu\mathrm{m}}}
+\newcommand{\nm}{\ensuremath{\mathrm{nm}}}
+\newcommand{\angstrom}{\ensuremath{\text{\AA}}}
+
+% ===== Front-page metadata =====
+\newcommand{\notetitle}{开源软件生态}
+\newcommand{\notesubtitle}{南京大学生成式软件工程 · 第 15 讲}
+\newcommand{\noteauthors}{中文课程讲义 · lecture-to-notes}
+\newcommand{\notedate}{2026 年 12 月 1 日}
+\newcommand{\videochannel}{蒋炎岩主讲 / 绿导师原谅你了上传}
+\newcommand{\videopublishdate}{20261201}
+\newcommand{\videoduration}{95 分 43 秒}
+\newcommand{\videourl}{https://www.bilibili.com/video/BV1RA1YzEE9f/}
+\newcommand{\videocoverpath}{cover.jpg}
+
+\begin{document}
+
+% ===== Title page =====
+\begin{titlepage}
+\centering
+{\Large 课程笔记\par}
+\vspace{1.2cm}
+{\huge\bfseries \notetitle\par}
+\ifdefempty{\notesubtitle}{}{
+\vspace{0.3cm}
+{\large \notesubtitle\par}
+}
+\vspace{0.5cm}
+{\large \noteauthors\par}
+\vspace{0.3cm}
+{\large \notedate\par}
+\vspace{1.0cm}
+
+\ifdefempty{\videocoverpath}{
+{\small 请在生成笔记时填入视频封面图的本地路径。\par}
+}{
+\includegraphics[width=0.82\textwidth,height=0.40\textheight,keepaspectratio]{\videocoverpath}\par
+}
+
+\vfill
+\begin{tcolorbox}[width=0.9\textwidth, colback=black!2!white, colframe=black!60, sharp corners]
+\textbf{视频作者/频道}：\videochannel\par
+\textbf{发布日期}：\videopublishdate\par
+\textbf{视频时长}：\videoduration\par
+\textbf{视频链接}：
+\ifdefempty{\videourl}{
+未填写
+}{
+\href{\videourl}{\nolinkurl{\videourl}}
+}
+\end{tcolorbox}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{为什么在 AI 时代重审开源生态的“理所应当”？}
+
+今天的计算机专业学生只要连上互联网，操作系统内核、浏览器引擎、\texttt{Three.js} 三维渲染库乃至完整的编译与部署工具链似乎全都可以信手拈来。讲者把这种习惯称为“今天的理所应当”：机械专业的学生哪怕下载了现成的零件图纸，仍然必须找到真实机床才能车出金属件；唯独软件学科只需要文本与通用计算机，就能在浏览器里直接让三维模型转动起来，在自己的实验项目里复现最前沿的工程系统。
+
+课程开篇从密码学与复杂度理论的玩笑切入（如图配图所示）：一旦量子计算（如 $\mathrm{BQP}=\mathrm{P}$ 的多项式时间整数分解）或连续统假设等基础命题松动，人类构建的许多计算大厦就会连根摇晃；而在 Agentic AI 正在加速重构一切的时代，“最好的时代来了，全民斩杀的时代也来了”。理解我们脚下这座名为“开源软件生态”的技术基座究竟从何而来、靠什么秩序维持，才不至于在只用提示词召唤工具时，忽略掉规则、版权、协作礼仪与底层供应链风险。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig01_crypto_complexity_meme.jpg}
+\caption{课前 Review：密码学与计算复杂度假设的“破防”层级梗图\vtag}
+\end{figure}
+\srcnote{00:00:15--00:00:30}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig02_new_era_taken_for_granted.jpg}
+\caption{今天的“理所应当”：计算机学科独享的开放工具链与软件共享红利\vtag}
+\end{figure}
+\srcnote{00:01:45--00:02:00}
+
+\begin{importantbox}{本讲核心线索：从自由信念到数据飞轮的跨度}
+本讲并非孤立地介绍几个许可证名称，而是沿着一条历史与经济学主线展开：
+\begin{enumerate}
+\item 软件天然具备低成本复制与可逆向仿制的物理属性，由此引爆了专有商业版权与自由软件运动的第一次大碰撞；
+\item GNU 工具链、Linux 内核、Debian 发行版与 Apache/Mozilla 逐层生长出“倒金字塔”式基础生态；
+\item 浏览器与 GitHub 把协作与发布门槛压到“记事本级别”，但开放也伴随版本依赖地狱、Goodhart 定律下的“刷 PR 产业”以及 XZ Utils 式供应链投毒；
+\item 当大型商业玩家（云、硬件与模型平台）介入与 Agent 能力起飞重叠后，“Anyone can build anything”让开发从规模摊薄走向按个人需求即时定制。
+\end{enumerate}
+\end{importantbox}
+
+\section{软件天生易于复制：盗版光盘、公开信与 AI 复刻}
+
+为什么开源文化在软件世界生根发芽，却几乎没有在湿实验（wet lab）等需要实体耗材垄断的学科普及？答案藏在比特世界极低的边际复制成本中。
+
+讲者用一段亲身经历解释这种结构差异：1999 年前后，家用电脑刚进入普通家庭（搭载支持 MMX 多媒体 SIMD 指令集的 Pentium 处理器，运行 Windows 98），玩家已经能在桌面端用 3DS Max 做三维建模、在 Adobe Premiere 里拖动时间轴。然而当时中国大陆城镇单位就业人员的月平均工资仅约 693 元人民币（讲义核实口径）。面对高昂的正版商业授权费，普通爱好者根本无力承担。于是，2001 年 11 月 6 日人民网一则关于重庆电脑城的现场报道（如图配图所示）成为一代人的共同记忆：距离简体中文版 Windows XP 正式上市还有三天，摊主便已在盒装光盘柜台开价，“诚心要 8 块钱给你，装不起可以拿来换”，甚至一张 600–700\,MB 容量、号称“藏经阁”的光盘就能塞进十几个同类型工具让人逐个试用。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig03_1999_pentium_3dsmax.jpg}
+\caption{1999 年前后桌面计算记忆：Pentium MMX、3DS Max 早期界面与 693 元月均工资对照\vtag}
+\end{figure}
+\srcnote{00:04:45--00:05:00}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig04_2001_cd_market.jpg}
+\caption{2001 年 11 月 6 日重庆电脑城现场：软件边际复制成本趋零促成的早期共享/盗版生态\vtag}
+\end{figure}
+\srcnote{00:05:15--00:05:30}
+
+从工程视角看，早期的单机软件把程序逻辑与数据全部暴露在用户拥有完整管理员权限的本机磁盘上。序列号校验往往只是一条本地数学规律（例如把输入串转成整数后验证 $\bmod 73 = 1$ 等），一旦脱离联网授权或云端并发席位控制（类似今天高校正版 Adobe 按并发登录数踢人下线的机制），软件几乎瞬间就会被破解与分发。更进一步，到了 Agentic AI 时代（如“软件的自由特性”配图所示），哪怕现代云厂商把源码、后端权限和反盗版加密层层封锁，只要把任意产品截图与交互轨迹喂给 AI Agent，让它提炼界面规范与状态逻辑，就能实现近乎一比一的像素级合法复刻——例如爆款工具出现后迅速涌现的各类同类复刻品（课堂提及 OpenClaw 及此前课程中的 Grok Bot 等）。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig05_software_freedom_nature.jpg}
+\caption{软件的“自由”特性：物理硬件排他借出 vs 软件零损拷贝及 Agentic AI 像素复刻\vtag}
+\end{figure}
+\srcnote{00:07:00--00:07:15}
+
+这种与物理世界截然不同的复制经济学可以用一个简单的供给成本对比来刻画：
+\[
+C_{\text{marginal}}(\text{copy}) \ll C_{\text{dev}}(\text{build}) + C_{\text{enforce}}(\text{DRM}), \quad \text{且}\; C_{\text{reverse}}(\text{AI}) \to 0
+\]
+其中：
+\begin{itemize}
+\item $C_{\text{marginal}}(\text{copy})$ 为比特拷贝的边际成本，自纸带、软盘到光盘与网络下载持续趋近于零；
+\item $C_{\text{dev}}(\text{build})$ 为初代软件工程研发投入；
+\item $C_{\text{enforce}}(\text{DRM})$ 为试图通过序列号、加密狗、在线授权维护排他性的防御成本；
+\item $C_{\text{reverse}}(\text{AI})$ 表示大模型依据可观察界面与行为规约重构等价软件的逆向仿制成本。
+\end{itemize}
+
+\begin{knowledgebox}{物理直觉：为什么“软件工程不像湿实验”？}
+若把一块实体开发板或机床借给同学，原主人在同一时间便丧失占有权；但在信息世界，把光盘镜像或可执行文件复制给对方，原件丝毫无损且边际成本趋近于零。这一物理属性决定了：单纯依靠本地序列号检查甚至纯粹的前端界面保密，在 Agentic AI 时代都会被高速瓦解，开源协同而非单纯加密封锁由此成为长期均衡态。
+\end{knowledgebox}
+
+早在个人电脑诞生之初，这种张力就已爆发。1976 年 2 月 3 日，比尔·盖茨（Bill Gates）在 Harvard 大型机上用自行编写的 Altair 8800 模拟器调试完 Altair BASIC、并用一卷纸带飞往西海岸一次性点亮原型机之后，面向爱好者写下著名的公开信《An Open Letter to Hobbyists》（如图配图所示）。信中给出了一组触目惊心的数据：团队投入了超过 \$40,000 的机时费与 3 个人年的劳动，却有不到 10\% 的 Altair 机主购买过正版 BASIC，摊下来每小时版税收入不足 \$2。盖茨质问：“如果没人愿意为软件付费，谁还能承担专业研发的成本？”然而历史给出了两条分岔路：盖茨凭借专有软件铸就了微软商业帝国；而在大洋彼岸或版权执行薄弱、网络极易传播的土壤里，另一群信奉黑客精神的人则沿着“既然复制不可避免，不如光明正大一起共筑公共基础设施”走向了自由软件与开源运动。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig06_gates_open_letter_1976.jpg}
+\caption{比尔·盖茨 1976 年 2 月 3 日《致爱好者的公开信》原文：\$40,000 机时与不足 10\% 购买率\vtag}
+\end{figure}
+\srcnote{00:09:00--00:09:15}
+
+\section{自由软件与开源生态的“倒金字塔”}
+
+为什么没有底座生态的自由信念只是一句口号？本节追踪 Richard Stallman、Linus Torvalds、Ian Murdock 以及 Apache/Mozilla 社区如何用 20 年时间筑起开源世界的“倒金字塔”（如图配图所示）。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig07_inverted_pyramid_gnu_linux.jpg}
+\caption{开源生态的“倒金字塔”时间线：从 1983 GNU、1991 Linux 到 1998 Mozilla 与 OSI\vtag}
+\end{figure}
+\srcnote{00:10:45--00:11:00}
+
+\subsection{Stallman、四大自由与“内核最后做”策略}
+
+上世纪 1970 年代在 MIT 人工智能实验室（AI Lab），代码共享原本是极其自然的工作文化——正如学术界发表论文不会把证明藏在抽屉里一样。触发 Richard Stallman（RMS）走上自由软件道路的著名转折，是实验室买了一台经常卡纸的 Xerox 激光打印机：他想顺手修改驱动在卡纸时全员弹窗提醒，却发现驱动只有闭源二进制、拿不到源码（而 CMU 的同类机型配有源码就早早加上了提醒）。Stallman 因此认为专有软件并非无害的商业模式，而是一堵“把人与人隔开的墙”；他拒绝像比尔·盖茨那样造墙赚钱。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig08_rms_gnu_strategy.jpg}
+\caption{Richard Stallman 确立的自由软件四大自由、Copyleft 机制与“内核最后做”工具链策略\vtag}
+\end{figure}
+\srcnote{00:14:45--00:15:00}
+
+早在 1983 年，Stallman 便宣布启动兼容 Unix 的自由操作系统计划，并取了一个充满左递归极客幽默的名字——\textbf{GNU（GNU's Not Unix）}。如“自由软件四大自由”配图所示，这一设计包含三项深思熟虑的制度与工程支柱：
+\begin{itemize}
+\item \textbf{四项自由与“言论自由”语义}：自由软件强调运行、研究修改、再分发与发布改进版四项权利；所谓 Free Software 指的是“free as in free speech, not free beer”（言论之自由，而非免费啤酒之免费）。
+\item \textbf{反版权（Copyleft）与 GPL}：不同于简单弃权放入公有领域（容易被商业中间商顺手私有化再关门），Stallman 巧妙借助现行版权法反向立约——你可以随意使用和修改 GPL 代码，但只要对外分发衍生软件，就必须以同样自由、公开源码的条件释放给下游，像“病毒式传染”一样锁死自由不被中间人掠夺。
+\item \textbf{工程策略：工具链先行，内核最后}：光有一个光秃秃的内核没人能干活；必须先有编译器、编辑器与 Shell 占领开发者日常，系统才有现实土壤。于是 GNU 先做出了 Emacs、GCC（GNU Compiler Collection）、GDB、Make、Bison、Bash 与 Coreutils，逐步蚕食了工作站用户的全部上层工具体验。
+\end{itemize}
+
+\begin{warningbox}{学术/工程区分：为何 Stallman 反感简历上的“软著”叙事与 Open Source 话术}
+讲者在课堂中指出两层容易被混为一谈的区别：
+\begin{enumerate}
+\item 当开发者站在 GCC、Bash 等自由工具链巨人肩膀上成长后，若将一点微不足道的粘合脚本拿去申请封闭式“软件著作权”宣示排他主权，与自由软件回馈共生的伦理格格不入；
+\item 1998 年以后商业界推广“Open Source（开源）”与建立 OSI，本质上把 Stallman 最初带有政治宣言色彩的“自由（Freedom）”软化为更强调代码开放与研发效率的话术（见下页“GNU Hurd 与 Linux 分歧”配图）。但即便在商业世界，当企业把修改后的 GPL Linux 内核仅部署在自家云端 API 之后（而非向外部硬件分发二进制）时，早期 GPLv2 也曾留下“网络服务不构成传统分发”的灰色地带。
+\end{enumerate}
+\end{warningbox}
+
+\subsection{Hurd 迟到、Linus 补位与 Debian 发行版成形}
+
+工程上完美主义往往敌不过及时可用的现实迭代。GNU 自研内核 Hurd 选择了“更先进”的 Mach 微内核加多服务体系，却受困于微内核 IPC 性能开销与多服务调试复杂度，长期未能交付可用版本（如图配图所示）。就在历史窗口悬空之际，1991 年 10 月 10 日，芬兰大学生 Linus Torvalds 写下著名介绍《Introduction to LINUX》（见下页配图）：他明确写道，写一个面向 Intel 386-AT 的类 Unix 内核“是给黑客和计算机系学生使用、学习并享受乐趣的（to use, learn and enjoy）”。当时的商业 Unix 既昂贵又不给源码（“if you want to learn how they work, you are f--ked”），BSD-386 起价也要 \$995 且版权受限，Andrew Tanenbaum 的 Minix 则主要服务于教材教学而非通用生产力系统，GNU Hurd 又遥遥无期且显得过于庞大。最终，Linux 内核早期在 Minix 上交叉编译起步，1992 年改用 GPL 授权，正好与 Linus 硬盘里原本就放着的 GNU Bash、GCC 无缝拼合，构成今天常说的 \textbf{GNU/Linux}。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig09_gnu_hurd_vs_linux.jpg}
+\caption{GNU Hurd 迟到与 Linux 补位历史，以及 Free Software 与 Open Source 话语分歧\vtag}
+\end{figure}
+\srcnote{00:17:45--00:18:00}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig10_linus_1991_intro.jpg}
+\caption{Linus Torvalds 1991 年 10 月 10 日《Introduction to LINUX》原文与早期价格/权限对比\vtag}
+\end{figure}
+\srcnote{00:19:00--00:19:15}
+
+\begin{knowledgebox}{为什么叫 GNU/Linux？——工具链先行与可复用发行版的闭环}
+Stallman 的“先工具链、后内核”策略虽未等到 Hurd，却为 Linux 备好了 GCC 与 Bash 等全部用户态工具，使得一个 1991 年刚能运行的个人内核立刻升格为可自举编译的操作系统；而 Ian Murdock 的 Debian 发行版进一步把散落源码包集成成统一仓库与依赖检验体系，彻底扫除了普通用户“各自从邮件列表找压缩包手动编译”的安装壁垒。
+\end{knowledgebox}
+
+光有内核与散落在各自邮件列表里的源码压缩包，依然不足以让普通用户装起一台电脑。1993 年，Ian Murdock 与当时女友 Debra（合称 \textbf{Debian}）发起发行版项目（Distro），并于 1994 年 1 月发布 0.91 版，核心使命就是建立集中式仓库（Registry），替每一位用户提前完成下载、交叉依赖检查、编译打包与集成测试，后来进一步演化出 Ubuntu 等大众桌面与服务器系统。到课程演示中的 Debian Jessie/Stretch 版本时（如图配图所示），单个发行版已经稳定托管超过 43,000 个开箱即用软件包（由近 20,100 个源码包构建）。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig11_debian_9_releases.jpg}
+\caption{Debian 发行版演化规模示例：超过 43,000 个软件包与 20,100 个源码包构成的基础底座\vtag}
+\end{figure}
+\srcnote{00:20:30--00:20:45}
+
+\subsection{先底座，后应用：Apache 后端与 Mozilla 前端双翼}
+
+当自由操作系统底座与包分发机制站稳脚跟后，上层基础设施顺理成章地呈爆炸式生长（如图配图与课堂板书所示）：
+\begin{itemize}
+\item \textbf{1995 年 Apache HTTPD（后端生态原点）}：UIUC 的 Rob McCool 写出了 NCSA httpd 守护进程；1994 年其离开后开发停滞，全球几位站长自发通过邮件列表交换各自的修复“补丁（patches）”——后来常被谐音为“a patchy server”（官方名称实则致敬北美原住民 Apache 部落），1995 年发布 Apache Server，1999 年成立 Apache 软件基金会（ASF）。随后围绕 Web 2.0、Java 服务端（Tomcat、Maven、Ant、Commons、Log4j）、分布式协调（ZooKeeper）、大数据与流批计算（Hadoop、Spark、Flink、Storm）乃至 Dubbo（见“Apache 基金会核心版图”配图），生长出极其庞大的后端开源生态。
+\item \textbf{1998 年 Mozilla（前端生态原点）}：网景（Netscape）公开浏览器源码催生 Mozilla 与 Firefox，后续更演化出有企业重资与微软共同背书回馈的开源内核 Chromium。浏览器提供标准化的 DOM 与 JavaScript 执行引擎，恰恰等价于客户端的“新操作系统”。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig12_apache_httpd_history.jpg}
+\caption{Apache HTTP Server 1995 年协作历史：从 NCSA httpd 补丁合并到一年内登顶第一大 Web 服务器\vtag}
+\end{figure}
+\srcnote{00:23:00--00:23:15}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/fig13_pyramid_chalkboard.jpg}
+\caption{课堂板书：从 Linux/GNU Hurd/Minix 内核底座向上分化出后端（Apache）与前端（Mozilla）两翼的倒金字塔结构\vtag}
+\end{figure}
+\srcnote{00:24:00--00:24:15}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig14_apache_project_ecosystem.jpg}
+\caption{Apache 基金会核心版图：大数据湖仓底座、RPC 治理与分布式协调基础设施\vtag}
+\end{figure}
+\srcnote{00:25:15--00:25:30}
+
+\section{前端、浏览器与 GitHub：当开发门槛降到记事本}
+
+底层与后端虽然硬核，但真正让开源成为“人人皆可参与的群众运动”，并在客观上为后来 AI 代码生成铺平海量语料与交互范式的，是三股力量的汇流：协作平台（Git/GitHub）、浏览器运行环境，以及不断压缩入门曲线的前端工具栈。
+
+\subsection{《黑客与画家》、YC 与 GitHub 的正反馈加速}
+
+2004 年 Paul Graham 在《黑客与画家》中点出一个反直觉事实：软件工程未必是提前画死全部图纸的土木施工，而更像画画——程序员可以先写出能跑的草图，边试边改才发现自己真正想造什么。2005 年他创办创业孵化器 Y Combinator，刻意取名自 $\lambda$ 演算中的不动点组合子（$Y$-combinator），用作向懂行黑客招手的“暗号”；同年 Linux 社区诞生 Git；2007 年 GitHub 完成第一次代码提交，2008 年正式上线（如图配图所示）。Fork 与 Pull Request 把“跨时区提建议—改几行—合入主线”压缩成轻量网页操作，2008–2009 年前后哪怕普通本科生在冷清项目里提交一个 Bug 报告，都能得到原作者由衷致谢——这种即时正向反馈正是开源社区早期高速滚雪球的精神燃料。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig15_new_wave_yc_github.jpg}
+\caption{新时代的浪潮：《黑客与画家》、2005 年 Y Combinator 与 2007 年 GitHub 第一次提交\vtag}
+\end{figure}
+\srcnote{00:29:15--00:29:30}
+
+\begin{importantbox}{低摩擦协作飞轮：为什么 GitHub 改变了开源参与曲线？}
+早期的 Apache 与 Linux 补丁协作高度依赖邮件列表与手工 \texttt{diff}/\texttt{patch} 操作；而 GitHub 将版本库托管、分支复刻（Fork）、网页代码审阅与 Pull Request 合并收拢到统一入口，把首次贡献的心理与工程摩擦力降到最低。当新手第一次提 Issue 或修错别字就能收到原作者的公开致谢时，即时正反馈会驱使社区以滚雪球速度吸收下一代贡献者。
+\end{importantbox}
+
+\subsection{Google Maps、jQuery 到 React/Vue：极低门槛的演化逻辑}
+
+为何传统系统与桌面 GUI 难以吸纳新手，而前端却一夜爆发？讲者对比了 2005 年（距 2026 年正好 20 年左右）前后的世界切换：
+\begin{enumerate}
+\item \textbf{跨平台分发零门槛（浏览器即 OS）}：2005 年之前交互表单几乎全是“点一下按钮整页刷新”，直到 Google Maps 允许鼠标拖动地图局部异步加载块图（如图配图所示），人类第一次直观看到浏览器就是免安装的通用图形操作系统——无论同学使用哪种操作系统，发一条网址就能运行同一份代码。
+\item \textbf{创作环境零门槛（记事本即可运行）}：写 Qt 或 Windows MFC 程序要配置编译器、记住繁琐窗口回调与 Makefile，写个按钮都要上百行；而写前端只需打开没有语法高亮的记事本（\texttt{notepad}），写一段 \texttt{<script>} 存成 HTML 就能在电脑预装的浏览器里直接看见结果。
+\item \textbf{API 极端收束（2006 年发布的 jQuery 与 2011 年的 Bootstrap）}：2006 年问世的 jQuery 把跨浏览器兼容琐事打包进唯一一个单字符入口 \texttt{\$}（见下文 jQuery/Bootstrap 配图与课堂 DOM 板书）。只要学过 CSS 选择器，就已经会写 \texttt{\$(".done").hide()}、注册回调 \texttt{.click(fn)} 并用 \texttt{\$.ajax()} 无刷新拉取后端数据；2011 年 Twitter 开源 Bootstrap（见下文 1.0 文档配图），把经典 16 格分栏（左 6 右 10）写死进现成样式表，新手复制模板改两个数字立刻体面上线。
+\item \textbf{复杂状态驱动收敛（2012 AngularJS → 2013 React → 2014 Vue）}：当页面元素增多后，满屏散落的 jQuery 选择器修改很快失控（例如勾选一条 Todo，删除线、剩余计数和“仅看已完成”列表必须同时联动）。于是 TodoMVC 演示的三代方案相继诞生（见下文对比配图）：2012 年 AngularJS 1.0 双向绑定、2013 年 React 组件纯函数映射、2014 年 Vue 响应式模板，共同确立了“视图由单一权威数据状态派生”的铁律：
+\end{enumerate}
+
+\[
+V(t) = f_{\text{render}}\big(S(t)\big), \qquad S(t+1) = \delta\big(S(t), a_t\big)
+\]
+其中：
+\begin{itemize}
+\item $S(t)$ 为时刻 $t$ 应用的单一权威状态（Single Source of Truth，如 Todo 任务列表与当前筛选条件）；
+\item $V(t)$ 为由框架自动派生同步的 DOM 视图树（勾选状态、删除线与剩余计数同时一致更新）；
+\item $f_{\text{render}}$ 表示声明式模板/组件到 DOM 的纯映射，取代人工散落维护多处选择器修改的脆弱同步；
+\item $a_t$ 与 $\delta$ 分别表示用户交互事件及确定性状态转移函数。
+\end{itemize}
+
+\begin{practicebox}{前端降维打击的工程启示：压缩入口 + 消除多处手工同步}
+jQuery 通过单字符符号 \texttt{\$} 将兼容复杂度与选择器学习成本折叠为零，Bootstrap 则以“940\,px 定宽 + 16 格”提供即插即用审美基线；当交互规模突破手工选择器维护阈值后，React/Vue 再把心智负担收敛到单一状态模型 $S(t)$。每代真正普及的工具，本质上都在大幅削减新手抵达“能看见正反馈”之前的认知阶梯。
+\end{practicebox}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig16_browser_as_os_google_maps.jpg}
+\caption{2005 年 Google Maps 实景：异步局部刷新标志浏览器正式晋升为新的跨平台操作系统\vtag}
+\end{figure}
+\srcnote{00:34:00--00:34:15}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig17_frontend_jquery_bootstrap.jpg}
+\caption{前端为什么对新手极度友好：2006 年 jQuery 单一选择器和 2011 年 Bootstrap 16 格开箱样式\vtag}
+\end{figure}
+\srcnote{00:36:45--00:37:00}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig18_bootstrap_1_layouts.jpg}
+\caption{Twitter Bootstrap 1.0 原版文档：940\,px 定宽与流式布局代码直接复制可用\vtag}
+\end{figure}
+\srcnote{00:41:45--00:42:00}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig19_todo_state_frameworks.jpg}
+\caption{状态管理跃迁：TodoMVC 演进对照（2012 AngularJS 1.0 → 2013 React → 2014 Vue）\vtag}
+\end{figure}
+\srcnote{00:43:15--00:43:30}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/fig19b_frontend_dom_chalkboard.jpg}
+\caption{课堂板书：jQuery DOM 选择器驱动模型与现代前端演化倒三角架构图解\vtag}
+\end{figure}
+\srcnote{00:43:15--00:43:30}
+
+在此基础上，讲者抛出一个留给听众的开放机会（如图配图所示）：虽然目前已有 Zed 接入 Gemini CLI 使用的 ACP（Agent Client Protocol）、远端工具暴露协议 MCP，以及编排循环状态的 LangChain 与 LangGraph，但类似当年“React/Vue 把多处联动 UI 优雅收敛为单一权威状态”的 \textbf{Agentic AI 时代杀手级底座应用范式，目前尚未真正到来}——比如“人类隔夜审阅并批复一条多轮演进的补丁队列”，该由谁保存版本锚点、回放轨迹与交互视图？
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig20_agent_era_paradigm.jpg}
+\caption{Agent 时代的应用范式：ACP/MCP/LangGraph 之外，属于智能体时代的 React/Vue 仍在孕育\vtag}
+\end{figure}
+\srcnote{00:45:00--00:45:15}
+
+\section{“行有行规”：许可证、语义版本与包管理机制}
+
+随着参与门槛急剧下降，前端 npm 仓库虽然诞生了数十万开源包，却也高频出现“作者一时兴起建库被上万项目依赖、累了弃坑或恶意抢占包名”的脆弱生态。相比之下，Linux 内核、GCC 与 Debian 等老牌系统社区之所以经历三十余年依然稳健运转，靠的是缓慢、克制但极具秩序的成文规则——所谓“行有行规”。
+
+\subsection{社区治理流程、许可证法律边界与协作规范}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig21_debian_constitution_lifecycle.jpg}
+\caption{“行有行规”典范：《Debian 宣言》、宪法仲裁委员会与 Unstable/Experimental/Testing/Stable 流转状态机\vtag}
+\end{figure}
+\srcnote{00:46:00--00:46:15}
+
+如“Debian 宣言与流转状态机”配图所示，Debian 不仅用《宣言》明确“必须有人替用户统一完成下载、编译与集成试运行”，更立下一部《Debian 宪法》：日常由包维护者各自拍板，遇到谈不拢的技术分歧则交由技术委员会裁决；每个新上传的包先进入 \texttt{Unstable} 承受自动化冒烟与兼容性检查，达标后再自动迁入 \texttt{Testing} 交由志愿者实测，最终仅由 Release Manager 签字晋升至 \texttt{Stable}（实验包另有 \texttt{Experimental} 旁路）。
+
+面向更广泛的现代开源项目（如四大工程约定配图所示），下游复用与上游提交遵循以下基础约定：
+\begin{enumerate}
+\item \textbf{许可证（\texttt{LICENSE.md}）}：最常见的是极简宽松的 MIT 许可证（见下文原文配图）——授予任何人无限制使用、复制、修改、合并、出版、分发、再许可甚至销售副本的权利，唯一核心义务是\textbf{必须在所有副本或实质部分保留原作者版权与本许可声明}，且软件“按原样提供（AS IS）”，作者不承担任何适销或侵权担保责任。这就是手机与操作系统厂商（包括鸿蒙等设备设置页内）必须附带冗长《开源软件清单》的法律原因；若混用 GPL 代码却拒绝开源闭源部分则直接违法。
+\item \textbf{语义化版本控制（SemVer 2.0.0，见下文规范配图）}：格式为 $\text{MAJOR}.\text{MINOR}.\text{PATCH}$。破坏不兼容的公共 API 必须升主版本号 $M+1$ 并将 $m, p$ 归零；向下兼容新增特性升次版本号 $m+1$（将旧接口标为弃用）；向下兼容修 Bug 升修订号 $p+1$。先行版本号（如 \texttt{1.0.0-alpha.1}、\texttt{1.0.0-rc.1 < 1.0.0}）按分隔符逐段对比且数字段不得补零，构建元数据（\texttt{+exp.sha...}）比较优先级时忽略。同时规定 \texttt{0.y.z} 为公共 API 尚未定型的早期开发阶段，一旦到 \texttt{1.0.0} 才标志公开契约锁定（即 Python 2 到 Python 3 这类不兼容演进的依据）。若已安装版本为 $v_{\text{inst}} = (M', m', p')$ 而调用方约束最低要求 $v_{\text{req}} = (M, m, p)$（且 $M \ge 1$），向后兼容判定可形式化写为：
+\[
+\mathrm{Compat}\big(v_{\text{req}}, v_{\text{inst}}\big) \iff \big(M' = M\big) \land \Big((m' > m) \lor (m' = m \land p' \ge p)\Big)
+\]
+其中：
+\begin{itemize}
+\item $M, m, p$ 与 $M', m', p'$ 分别对应所需版本与候选版本的主版本号（MAJOR）、次版本号（MINOR）和修订号（PATCH）；
+\item $M' = M$ 保证未跨过不兼容的大版本边界（而 $M = 0$ 处于初始开发期，随时允许非兼容变更）；
+\item $(m' > m) \lor (m' = m \land p' \ge p)$ 确保新增特性与缺陷修复保持向下兼容并覆盖所需最低版本下界。
+\end{itemize}
+\item \textbf{Keep a Changelog 与 Conventional Commits}：更新日志首先是写给人类用户（以及如今辅助诊断的 Agent）阅读升级风险的，而非直接倾倒原始 Git Commit；而向国际开源社区交 PR 时，采用规范英文动词前缀（\texttt{feat:}、\texttt{fix:}、\texttt{revert:} 等）并配合清晰的 \texttt{bug tracking} 与 \texttt{Signed-off-by}（Linux 沿用至今的开发者责任签署链），是基本的社区尊重——交一个中文标题或无头无尾的补丁往往会被底层极客严厉斥退。
+\end{enumerate}
+
+\begin{warningbox}{“行有行规”的硬边界：许可证传染、0.y.z 契约与社区提交礼仪}
+许多同学对开源协议和提交规范掉以轻心：混用 GPL 组件不开源衍生源码会触碰法律红线；忽视 MIT “保留声明”义务则会触发合规违规；而在社区提 PR 时，忽略 Conventional Commits 格式或随意把公共 API 尚未锁定的 \texttt{0.y.z} 当成稳定契约去破坏升级路径，都会直接损害工程信誉。
+\end{warningbox}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig22_opensource_conventions.jpg}
+\caption{今天的开源软件四大工程约定：LICENSE 声明、SemVer、Changelog 与 Conventional Commits\vtag}
+\end{figure}
+\srcnote{00:48:00--00:48:15}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig23_mit_license_text.jpg}
+\caption{MIT 许可证原文：免费授权全集权利与“保留声明、按原样免责”三大法律效力点\vtag}
+\end{figure}
+\srcnote{00:49:30--00:49:45}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig24_semver_2_rules.jpg}
+\caption{SemVer 2.0.0 规范明细：主/次/修订号变动触发矩阵与先行版本号比较规则\vtag}
+\end{figure}
+\srcnote{00:51:15--00:51:30}
+
+\subsection{为什么装包有时要找 C 编译器，而 npm 能同装两个版本？}
+
+很多初学者把 \texttt{pip install} 和 \texttt{npm install} 当成黑盒魔法，结果一遇到本机环境缺失或依赖冲突便束手无策。讲者用 \texttt{pip install --verbose} 现场拆解包管理的机械本质，并结合课堂对比给出清晰图景：
+
+\begin{itemize}
+\item \textbf{Python 的“单版本环境”与 Wheel / Sdist 二选一（见下文 PyPI 安装配图）}：PyPI 本质上不是重型在线数据库，而是遵循 PEP 503 规范的静态 HTML Simple 索引页。开发方通过 \texttt{pyproject.toml} 声明元数据后，通常构建两类产物上传：跨平台纯源码包 \texttt{sdist}，以及针对特定 Python 解释器（如 cp311）、二进制 ABI 与操作系统平台预编译好的二进制归档 \texttt{.whl}（Wheel 意为“不再重复造轮子”）。当本机执行 \texttt{pip install} 时，先检查当前虚拟环境（如 \texttt{venv}，切忌直接污染系统 Python）兼容标签：若匹配现成 \texttt{.whl}，直接校验哈希并解包拷贝即可；若找不到匹配当前平台或版本的 Wheel，就只能拉取 \texttt{sdist} 在本机临时调用 C/Rust 编译器现场编译成 \texttt{.whl}——这正是为什么同一版本号的库，换台电脑突然弹窗寻找 C 编译器的原因。
+\item \textbf{JavaScript 的“嵌套树”多版本共存（见下文 npm 嵌套树配图）}：如果应用本身直接依赖 \texttt{codec 1.x}，而某个插件已经升级到 \texttt{codec 2.x}，全局单版本模型必然报错冲突。npm 的解法是把所有依赖默认局部装进各自目录层级下的 \texttt{node\_modules} 文件夹（同时规定工作区必须 \texttt{.gitignore} 该目录），再用 \texttt{package-lock.json} 精确锁定这棵嵌套树的版本与位置：应用从根目录的 \texttt{node\_modules} 读到 \texttt{1.x}，插件从自己的子目录 \texttt{node\_modules} 读到 \texttt{2.x}，从而实现同一项目内安全隔离并存。
+\end{itemize}
+
+\begin{knowledgebox}{包管理排障直觉：Wheel 命中条件与 \texttt{node\_modules} 隔离哲学}
+记住两句排障口诀：Python 突然索要 C/Rust 编译器，说明远端 PyPI 上没有命中当前解释器 ABI 与操作系统的预编译 \texttt{.whl}，被迫退化成了 \texttt{sdist} 本地源码编译（排查时加 \texttt{--verbose} 一目了然）；而 npm 允许同名依赖多版本并存，靠的是目录嵌套隔离与 \texttt{package-lock.json} 精确锁定，但也正因树状重复，切忌将庞大 \texttt{node\_modules} 提交进 Git 仓库。
+\end{knowledgebox}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig25_python_pypi_wheel.jpg}
+\caption{Python 包安装原理：PEP 503 索引探测、兼容 \texttt{.whl} 直接拷贝与 \texttt{sdist} 退化本地编译路径\vtag}
+\end{figure}
+\srcnote{00:54:30--00:54:45}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig26_js_npm_multiversion.jpg}
+\caption{JavaScript 多版本依赖原理：应用与插件拥有各自嵌套 \texttt{node\_modules} 并由 \texttt{package-lock.json} 锁定\vtag}
+\end{figure}
+\srcnote{00:58:00--00:58:15}
+
+\begin{table}[H]
+\centering
+\caption{Python（\texttt{pip}/\texttt{uv}）与 JavaScript（\texttt{npm}）包分发机制核心差异}
+\begin{tabular}{@{}p{2.6cm}p{5.5cm}p{5.5cm}@{}}
+\toprule
+\textbf{维度} & \textbf{Python（PyPI / pip）} & \textbf{JavaScript（npm）} \\
+\midrule
+元数据契约 & \texttt{pyproject.toml} 声明依赖 & \texttt{package.json} + \texttt{package-lock.json} \\
+环境隔离方式 & 需显式使用虚拟环境（\texttt{venv} / \texttt{conda}） & 默认按项目目录本地生成 \texttt{node\_modules} \\
+多版本共存 & 单一环境中每个包通常仅允许一个生效版本 & 允许在父/子级嵌套 \texttt{node\_modules} 中并行共存 \\
+原生扩展分发 & 依赖平台兼容标签匹配预编译 \texttt{.whl}，否则回退 \texttt{sdist} 本地 C 编译 & 同构 JS 为主，少量原生插件通过节点绑定的编译脚本或预编译包处理 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Goodhart 定律：从“刷 PR 生意”到开源供应链安全}
+
+开源协作长期建立在一个隐含契约之上：绝大多数贡献者怀有善意与职业敬畏。当度量标准被当作升学、求职与发论文的硬性目标时，这一信任根基便遭到两类截然不同的“hack”攻击。
+
+\subsection{Goodhart 定律、“水一个 PR”灰产与正当开源贡献的分野}
+
+英国人类学家 Marilyn Strathern 在 1997 年为讨论大学考核制度写下了流传极广的 \textbf{Goodhart's Law}（如图配图所示）：
+\begin{quote}
+\emph{“When a measure becomes a target, it ceases to be a good measure.”（当一项度量变成追求的目标，它就不再是一个好度量。）}
+\end{quote}
+把度量偏差形式化，假设系统本意追寻的真实工程能力为高维贡献度 $V(x)$，可被外部快速打分的代理指标（如 Github Star 数、已合入 PR 数量、CVE 数量或论文接收率）为 $M(x)$；当参与者以零成本自动化工具最大化 $M(x)$ 时：
+\[
+x^{\star} = \arg\max_{x}\; \Big[ M(x) - \lambda C_{\text{agent}}(x) \Big] \quad \Longrightarrow \quad M(x^{\star}) \uparrow,\;\; V(x^{\star}) \downarrow
+\]
+其中：
+\begin{itemize}
+\item $M(x)$ 表示易被简历和考核体系统计的代理指标（如 PR 合并数、Star 数）；
+\item $V(x)$ 表示维护者与用人方真正看重的工程洞察与真实修复价值；
+\item $C_{\text{agent}}(x)$ 表示借助编程 Agent 自动扫描并生成批量修改的边际成本，其值趋近于零导致代理优化迅速偏离真实价值。
+\end{itemize}
+
+讲者结合多类鲜活反面与正面教材剖析了这一现象（见下文 Goodhart's Law、LofiSu 简历核实与 vLLM 维护者曝光配图）：
+\begin{enumerate}
+\item \textbf{刷 Star 与垃圾 PR 自动化}：今天只需动用一两张额度重置卡让 Agent 扫描 GitHub 上最热门的 100 个项目寻找文档拼写错误（typo），就可以一夜制造大量无意义的 PR 并在简历自封“核心贡献者”。甚至还有机构批量包装开源贡献（如对 LofiSu 案例及开源简历包装现象的课堂查证分析），让面试官仅凭履历文字根本无法分辨真伪。
+\item \textbf{学术界 Reward Hacking 与辅导“水 PR”灰产}：在审阅软件工程论文时，有人为了凑“发现并修复开源项目漏洞”的评估，硬把 Linux 主线里针对超算场景的补丁生搬硬套到早已分叉（diverge）的树莓派内核分支上；更恶劣的是商业培训机构辅导学员专挑大型项目（如 vLLM）无人问津的边缘分支，制造解决根本不存在问题的虚假 PR，合入后还在社交群与小红书互相道谢炫耀（见下文 vLLM 配图，游凯超指出此类“水 PR”耗费了大量维护者排查真实性的时间，迫使“Know Your Contributor”成为维护者的无奈底线）。
+\item \textbf{失效的简历与真正的硬核鉴别}：当包装与刷 PR 失效后，高水准面试（以及本课程一贯强调的检验逻辑）只看一件事——随机追问细节：你如何从第一性原理推演？如果连你自己修改的那几行都没把握，一追问即露馅。与此形成鲜明对比的，是真正站在生产用户立场上做出的贡献（见下文 Goodhart 配图第三条）：讲者指导学生开发生产级系统监控并运行真实负载时，意外发现 eBPF 日志里两个按理应相等的值居然不等，一路深挖追踪到 Linux 内核验证器（verifier）的一处错误假设；先在 Agent 协助下构造复现与修复补丁，再顺藤摸瓜排查其余函数的同类隐患并正式合入内核主线。这才是配得上社区敬意的贡献方式。
+\end{enumerate}
+
+\begin{warningbox}{Know Your Contributor：为什么“水 PR 灰产”正在摧毁纯陌生人免审信任？}
+当大模型让批处理生成错别字修改或无意义重构的成本趋零，Star 数、PR 数与模板化“大厂实习 + 开源贡献”简历迅速通货膨胀。高水平维护者只得转向看重真实生产问题源头、持续长期的社区声誉（Know Your Contributor），以及面试现场从第一性原理出发的细节追问。
+\end{warningbox}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig27_goodharts_law_ebpf.jpg}
+\caption{Goodhart's Law 与正反案例：滥交 patch 的 Reward Hacker vs 源于真实日志异常的 eBPF 内核验证器补丁\vtag}
+\end{figure}
+\srcnote{00:59:15--00:59:30}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig28_lofisu_resume_case.jpg}
+\caption{课堂核实 LofiSu 简历与包装模版：当“大厂实习 + 开源项目”被模版化后如何从 Git 记录辨伪\vtag}
+\end{figure}
+\srcnote{01:03:30--01:03:45}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig29_pr_coaching_vllm.jpg}
+\caption{vLLM 维护者游凯超曝光“辅导学员水 PR”产业链：垃圾补丁迫使社区实行 Know Your Contributor 审查\vtag}
+\end{figure}
+\srcnote{01:05:15--01:05:30}
+
+\newpage
+\subsection{XZ Utils 供应链投毒全景：耗时三年的“隐形后门”}
+
+如果说刷 PR 只是浪费维护者精力的“小偷小摸”，那么 2024 年险些波及全球 Linux 服务器基础设施的 XZ Utils（\texttt{liblzma}）事件，则展示了另一种冷静、专业、耗时数年的供应链投毒攻击（如图配图所示）：
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/fig30_xz_jiatan_chain.jpg}
+\caption{XZ Utils 供应链攻击三年演进链：Jia Tan 社工潜伏接管、OSS-Fuzz 视野盲区与 Landlock 构建破坏\vtag}
+\end{figure}
+\srcnote{01:08:30--01:08:45}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig31_ssh_slowdown_xz.jpg}
+\caption{惊险截获：2024 年 3 月 29 日 Andres Freund 靠 SSH 拒绝登录慢半秒（0.299\,s→0.807\,s）追出 \texttt{liblzma} 后门\vtag}
+\end{figure}
+\srcnote{01:09:45--01:10:00}
+
+\begin{enumerate}
+\item \textbf{三年卧薪尝胆的社交接管}：2021 年 10 月，化名 \texttt{Jia Tan} 的账号向 XZ 提交了一笔再正常不过的编辑器缩进补丁；随后持续两年多高质量维护协作，并在 2022 年 6 月配合来自外部邮件“催促原作者 Lasse Collin 交接维护权”的舆论施压，令原作者顺理成章把共同维护与发布签发权交给了 Jia Tan。
+\item \textbf{构建链路精确“致盲”监控}：2024 年 Jia Tan 制作并签发了 XZ Utils \texttt{5.6.0} 与 \texttt{5.6.1} 源码发布包——后门恶意逻辑巧妙藏在仅发布包携带的测试脚本与 M4 构建胶水之中，使得只测试 Git 仓库代码的 \textbf{OSS-Fuzz} 自动化模糊测试平台（2023 年又恰逢调整工具链兼容配置与后续故意触发的编译错误掩护）完全漏报；2024 年另一次隐蔽改动甚至让 CMake 检测 Linux Landlock 沙箱的小程序编译失败，诱导构建系统误判沙箱不可用从而绕过隔离。
+\item \textbf{由半秒性能退化引发的雪崩追凶}：攻击并非败在静态代码扫描，而是败在一个极微小的性能 Bug——2024 年 3 月 29 日，PostgreSQL 开发者 Andres Freund 在 Debian \texttt{sid} 本机测试时察觉一次被拒绝的 SSH 登录耗时从 0.299\,s 异常飙升至 0.807\,s（整整慢了约半秒）。顺着异常 CPU 耗时与 Valgrind 报错沿调用链排查，追出 \texttt{sshd} 为支持服务通知间接链接了 \texttt{libsystemd}，进而加载了带后门的压缩库 \texttt{liblzma}。庆幸的是 Debian 在包流转机制守住了最后关口（如前文 Debian 流转状态机所示）：污染包仅进入 \texttt{testing} 和 \texttt{unstable}，在晋升 \texttt{stable} 前即被社区果断回退至 \texttt{5.4.5}。
+\end{enumerate}
+
+\begin{warningbox}{供应链安全教训：为什么 XZ 后门能连续绕过源码审计与 OSS-Fuzz？}
+第一，信任转移不是一次 PR 攻击，而是长达三年稳定提交加上外围舆论催促对孤立维护者的社会工程消耗；第二，载荷不放在 Git 源码主树，而隐藏在 tarball 发布包专属测试夹具与 M4 构建脚本中，直接绕开只测 Git 仓库的 OSS-Fuzz；第三，真正拦住灾难的是 Debian \texttt{unstable}/\texttt{testing}/\texttt{stable} 分级缓冲带，以及一线开发者对 0.5 秒异常延迟的工程敏感度。
+\end{warningbox}
+
+\section{大玩家入场与“产品级”鸿沟：开源之上的商业与工程跨越}
+
+开源社区并不只有自由黑客与学生，真正撑起基础设施重资产投入的还有云厂、硬件商与模型平台。这些“大玩家”并非在做纯慈善，而是在开源共筑底座的同时清晰划定了各自的商业变现闭环（如图配图所示）。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig32_oss_business_models.jpg}
+\caption{大玩家的开源经济学：红帽/openEuler 企业订阅、AOSP/DeepSeek 上游平台抽成与 Amazon EKS 托管运维\vtag}
+\end{figure}
+\srcnote{01:13:00--01:13:15}
+
+\subsection{为什么大厂既贡献 GPL 内核，又能挣到大钱？}
+
+讲者把开源商业逻辑拆解为三层典型模式，并结合“切蛋糕”比喻点破云计算的倍增本质——物理蛋糕切成四份总量不变，而云计算通过虚拟化把 1 台物理机切分给 100 台虚拟机并利用多租户闲置率超卖（\emph{oversale}）：
+\[
+R_{\text{cloud}} = N_{\text{vm}} \cdot p_{\text{vm}} = \alpha \cdot \frac{C_{\text{host}}}{u_{\text{avg}}} \cdot p_{\text{vm}} > C_{\text{hw}}
+\]
+其中：
+\begin{itemize}
+\item $R_{\text{cloud}}$ 为单台宿主机售卖虚拟算力实例的总营收，$C_{\text{hw}}$ 为其硬件与运维成本；
+\item $N_{\text{vm}}$ 与 $p_{\text{vm}}$ 分别为切分出售的虚拟机实例数（如 100 台）与单实例租金；
+\item $C_{\text{host}}$ 为宿主机标称总容量，$u_{\text{avg}} \ll 1$ 为租户平均真实资源利用率，$\alpha > 1$ 为超卖系数，使多租户同时共享免费开源 Linux 底座时总收益远超单机采购成本。
+\end{itemize}
+
+\begin{itemize}
+\item \textbf{底层基础设施共享 + 企业 SLA/硬件销售}：云厂商向 GPL 协议的 Linux 内核提交性能与驱动补丁，自己云主机受益的同时全社区也受益（Copyleft 强制回馈）；红帽（Red Hat）卖长期安全补丁订阅与专家排障服务；硬件商为自家服务器适配 openEuler 等开源发行版，换取企业客户无缝迁移采购硬件。
+\item \textbf{跨许可证隔离 + 上游生态平台抽成}：手机厂商通过硬件抽象层（HAL）优雅隔离了 Linux 内核 GPL 传染边界，使上层移动应用生态不必跟着开源；Google 依然坚持 AOSP 开源扩大安卓设备盘子，只从下游用户在 Google Play 的交易中收取服务费；类似地，DeepSeek Harness 等开源开发框架扩大开发者基数，上游大模型厂商靠推理 API 按输入输出 Token 计费盈利。
+\item \textbf{云原生直接托管卖服务（FaaS / TaaS）}：开源底座本身高度复杂（如 Kubernetes 控制面运维），于是 AWS 推出 Amazon EKS 按集群运行小时收费，工作节点与存储另计；AI 平台同样如此，贡献部分开源工具却以 Token-as-a-Service 为核心商业支柱。
+\end{itemize}
+
+\begin{knowledgebox}{商业巨头为什么乐意维护开源底座？}
+第一，GPL 保证任何改进内核的友商都无法独吞红利，共同压低全行业研发与硬件适配成本；第二，借助 HAL 等架构隔离层或开源开发套件（如 AOSP、DeepSeek Harness）做大生态盘子，即可在应用商店抽成、托管云服务（EKS）与推理 Token（TaaS）等高毛利环节实现正向闭环。
+\end{knowledgebox}
+
+\subsection{从原型到“产品级”：Lab126 Zelda（Kindle）逆向实战}
+
+许多工程师和学生都能用 AI 在半小时内拼出一个能点亮的原型（Prototype），但为何距离真实商用硬件/软件“产品（Product）”总差最后一口气？讲者在课堂现场掏出自己改造复活的一台“泡面盖子”——亚马逊 Kindle 电子书阅读器（如图配图所示，内部硬件代号出自 Amazon Lab126，取名自英文 26 个字母 A 到 Z，课堂即兴演示在上面跑完整的 Alpine Linux 终端与 \texttt{fastfetch}）。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig33_kindle_alpine_revived.jpg}
+\caption{“泡面盖子复活”：在 Amazon Lab126 Zelda 墨水屏硬件上运行完整的 Alpine Linux 终端体验\vtag}
+\end{figure}
+\srcnote{01:15:30--01:15:45}
+
+这台基于 Linux 底座构建起的闭源商业阅读器（系统版本 \texttt{5.16.2.1.1}）包含了极其繁复的端到端用户细节：墨水屏冷启动电压与刷新波形、屏幕旋转适配、无网络环境下的开箱引导（OOB）、双层文件系统隔离以及手写板电磁笔低延迟跟踪等。讲者向 Agent 下达指令：“\texttt{decompile everything}（跳过公开已知 Linux 工具，反编译全部私有 Java 包与系统服务），并从产品设计的角度梳理出完整规格文档”。短短十几分钟，Agent 生成了一份长达 29 页、从通电到落笔全部附带源码级参考引用的《Kindle 阅读系统产品设计》文档（见下文逆向文档配图）。
+
+\newpage
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig34_kindle_reverse_spec_doc.jpg}
+\caption{十几分钟自动逆向生成 29 页《Kindle 5.16.2.1.1 阅读系统产品设计》规格文档（带源码锚点与阅读路线）\vtag}
+\end{figure}
+\srcnote{01:16:15--01:16:30}
+
+这一实验深刻呼应了本课程自第 1 讲贯彻至今的主线——\texttt{Intent -> Spec -> Impl}（见下文配图）：如果只对 AI 喊一句“给我做一个墨水屏阅读器”，由于意图与规格之间存在巨大漂移（\emph{Intent–Spec–Impl Gap}），产物必然沦为四不像玩具；但如果手里握有一份 29 页、包含数百条前人真实打磨出的边界约束与交互细节的逆向规格文档作 Reference，甚至进一步指派 Subagent 逐条对照文档验收体验，“做出产品级系统”就绝不是幻想。在“Anyone can build anything”成为现实的未来，\textbf{“知道 TA 会产出什么”的前瞻判断力，以及你向 Agent 对齐脑中 Intent 的速度，正式成为了个人技术能力的核心区分度。}
+
+\begin{practicebox}{跨越原型与“产品级”鸿沟的实战配方}
+不要对 AI 笼统下达“仿制某个产品”的抽象愿望；让 Agent 先对成熟同类标杆执行深度静态/行为梳理（如“跳过公共库，反编译私有服务并输出端到端规格文档”），得到带源码锚点与边界约束的 Reference Spec，再指派独立 Subagent 逐条核验每项边界体验，从而把一次性的炫技原型真正打磨成商业产品级交付。
+\end{practicebox}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig35_future_intent_spec_impl.jpg}
+\caption{产品的未来：在“Anyone can build anything”背景下，消除 Intent–Spec–Impl 落差的对齐速度决定竞争力\vtag}
+\end{figure}
+\srcnote{01:17:00--01:17:15}
+
+\section{从玩具到物理制造：Literally Anyone 与 Vibe Fab}
+
+创造的门槛还在以超越常人想象的速度下探——不仅跨越专业工程师的领域墙，更进一步跨越软件与物理制造的边界。讲者在最后二十分钟连续展示了四个跨度惊人的真实系统实演：
+
+\begin{enumerate}
+\item \textbf{浏览器 3D 驾驶游戏 vs 千万美元大作（见下文前两幅实演配图）}：课程首先展示了一个直接在网页端运行的 AI 生成三维城市驾驶/自动驾驶游戏（具备路径导航、碰撞损坏与行人建模，虽仍有视觉切换卡顿等 AI 痕迹），随后对照了 2005 年发售、原作开发成本估计达 1000 万美元的商业大作《Need for Speed: Most Wanted（极品飞车：最高通缉）》。过去需要跨国百人工作室与天文数字资金堆砌的三维实时体验，如今几名开发者把握住防穿模等核心架构设计后即可借助重制额度（token）复刻出雏形。
+\item \textbf{高校竞赛机房的架构革命（PAVUS / NOIP 远程监控）}：在此前提及“触发真 Linux 内核 eBPF 编译器漏洞”的工作中，讲者与几位同学在极短时间内自建了一套用于刚结束的 NOIP 高中生信息学竞赛考场管理的远程系统（PAVUS），通过内网 PXE 无盘启动加跨机实时屏幕流转发（网页端一屏可同览 40 台考机画面），把过去只有大型网吧或云厂才能支撑的分布式机房基础设施装进了轻量自研工程里。
+\item \textbf{一天造出孩子的生日礼物——\emph{Wish Coding Lab}}：为了给家里即将过生日的小朋友准备一份“会写程序的玩具”，讲者利用一天时间基于 DeepSeek Harness Vibe Coding 打包出一个 Electron 桌面应用。系统仅凭两个 Token/凭证驱动——DeepSeek 模型推理 API 与对接校内云盘（\texttt{box.nju.edu.cn}）的 Seafile WebDAV 协议；界面极端克制到一个语音按钮。作者对着麦克风随口许愿“做一个弹弹小球游戏”（甚至可以像每个小学生幻想过的那样“建个教学楼模型再按空格轰炸”），仅消耗约 16.7k token 便立即生成可玩的三排彩砖打砖块游戏，做到真正的 \textbf{Literally Anyone}（只要会说话就能写软件）。
+\item \textbf{从比特到原子——\emph{Vibe Fab}}：2002 年 MIT 开设了传奇神课 \emph{How to Make (Almost) Anything}，教会学生使用激光切割机与 3D 打印机造万物；在今天，当桌面级 3D 打印机与开源主控板（如课堂现场展示的带 NFC 读写器与标准亚克力壳+定制 PCB 开源小设备）价格大幅走低后，通过 Agent 把自然语言“我要一个适配某款手机尺寸的支架”直接转为多个候选 CAD 参数模型并切片打印，连个人物理硬件制造也进入了“Literally Anything”阶段。
+\end{enumerate}
+
+\begin{importantbox}{门槛消融的两级跳：Literally Anyone（对话写软件）与 Vibe Fab（对话造硬件）}
+从“专业团队千万美元开发 3D 游戏”到“几名同学自研 40 机位 PXE 无盘考场监控 PAVUS”，再到“小学生口述愿望、16.7k token 即时生成 Electron 小游戏”与“自然语言参数化切片 3D 打印桌面配件”，创作壁垒的崩塌同时贯穿软件交互层与实体制造端。
+\end{importantbox}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig36_ai_web_3d_driving.jpg}
+\caption{创造从未如此简单：浏览器内直接运行的 AI 生成三维导航与碰撞驾驶演示\vtag}
+\end{figure}
+\srcnote{01:19:45--01:20:00}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig37_pavus_noip_pxe_lab.jpg}
+\caption{NOIP 考场与机房架构实演：几名学生靠 Agent 协作自建的 PAVUS/PXE 无盘机房远程监控系统与千万美元大作对照\vtag}
+\end{figure}
+\srcnote{01:22:30--01:22:45}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig38_wish_coding_lab.jpg}
+\caption{Literally Anyone：基于 DeepSeek Harness + Seafile WebDAV 一天构建的《Wish Coding Lab》语音开发《弹弹小球》\vtag}
+\end{figure}
+\srcnote{01:24:45--01:25:00}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig39_vibe_fab_3d_print.jpg}
+\caption{Literally Anything：延续 MIT 2002 年神课的《Vibe Fab》对话式 3D 打印模型生成矩阵\vtag}
+\end{figure}
+\srcnote{01:26:15--01:26:30}
+
+\section{The Bitter Lesson：被飞轮改变的软件工程终局与全课收束}
+
+课程尾声恰逢 ChatGPT 发布四周岁生日前后（2026 年 12 月初）。回望四年前那个还在不停输出重复死循环或无法编译代码的“笨拙玩具”，只要背后跑通了海量代码、测试与交互数据的增强学习飞轮，讲者用一句话总结了他的惨痛教训（\emph{The Bitter Lesson}，如图配图所示）：\textbf{“任何被数据飞轮摸到哪怕一点边的东西，最后都能被飞轮直接创飞。”}
+
+这种由“规模摊薄”向“即时个体定制”的底层经济学颠覆，可以写成单个用户的单位定制总成本平衡式：
+\[
+\begin{aligned}
+\text{旧范式：}\quad & C_{\text{unit}} = \frac{F_{\text{tooling}} + F_{\text{dev}}}{N_{\text{users}}} + v \\
+\text{新飞轮：}\quad & F_{\text{tooling}}, F_{\text{dev}} \xrightarrow{\text{Agent + 3D 打印}} \varepsilon,\quad N_{\text{users}} = 1 \;\text{亦成立}
+\end{aligned}
+\]
+其中：
+\begin{itemize}
+\item $F_{\text{tooling}}$ 与 $F_{\text{dev}}$ 分别表示传统开模建产线（如 Amazon Lab126 采购标准按钮动辄 1 万个起步来分摊模具费）和软件前期研发的固定沉没成本；
+\item $N_{\text{users}}$ 为分摊固定成本的出货/用户规模，$v$ 为单件边际物理制造成本；
+\item $\varepsilon$ 表示当 Agent 自动感知需求与参数生成设计、配合按需桌面制造（3D 打印/PCB 打样）压缩固定成本至极小值后，哪怕仅为一个个体（$N_{\text{users}}=1$）定制专属工具也具备经济可行性。
+\end{itemize}
+
+讲者将这种根本性迁移系统梳理为六个维度（见下图与后文对比表格）：当所有需求都从日常运行与 Agent Trajectory（包含哨兵级生活轨迹与日常工作流）中自动提取、当工具不再强迫人去苦啃 3DS Max 教材而是“工具学会感知并适配人”、当软件需求变化不再打补丁而是直接推倒重造时，软件工程的核心问题彻底转向上游伦理、授权、验真与终局问责：\textbf{谁掌控线索与隐私？用什么制造并如何通过安全认证？每件动态生成的成品如何逐件验证，出了问题谁负责？}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig40_bitter_lesson_flywheel.jpg}
+\caption{The Bitter Lesson：传统工程、Agent 时代与随之迁移的核心工程新问题\vtag}
+\end{figure}
+\srcnote{01:27:45--01:28:00}
+
+\begin{table}[H]
+\centering
+\caption{数据飞轮驱动下软件与产品工程的六维范式迁移}
+\begin{tabular}{@{}p{3.6cm}p{4.3cm}p{5.5cm}@{}}
+\toprule
+\textbf{过去怎么做（规模时代）} & \textbf{Agent 时代（定制飞轮）} & \textbf{核心工程问题变为} \\
+\midrule
+用户先提书面需求 & 需求从使用轨迹中自动提取 & 谁掌控这些生活与工作线索？用户信任谁？ \\
+开模、建产线、万件备货 & 量好尺寸，按需参数化出设计 & 用什么材料造？如何通过物理与安全认证？ \\
+人花数年去学复杂工具 & 工具主动学人并操控交互 & 数据权归谁？个人隐私与偏好谁说了算？ \\
+靠海量用户摊薄固定研发成本 & 只为单个个体定制也划算 & 在几乎无限的供给能力下，什么真正值得做？ \\
+看品牌声誉与产线工艺判质量 & 每次生成件成品都要独立检验 & 如何构造低成本独立预言机？出了事故谁负责？ \\
+软件先发布，靠补丁与兼容续命 & 需求变了直接按新规格推倒重做 & 快速迭代重建中，既有常用核心功能还能稳住吗？ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{knowledgebox}{全课总收束：为何“拥有顶级智能”意味着更严苛的行动力分水岭}
+从 Stallman 与黑客伙伴在 MIT 实验室构想自由软件工具链，到比尔·盖茨写给爱好者的一纸公开信，再到 GNU/Linux、Apache、浏览器与 GitHub 一步步拉低开发者门槛，人类用半个世纪积累的开源社区红利在今天终于汇入 Agentic AI 时代——把曾经高不可攀的编程与制造能力放大了十倍乃至百倍。然而正因“动手试错”几乎零成本，停在原地空想的人与已经把顶级智能接入工程习惯的人之间会迅速拉开百倍鸿沟；未来的面试与自我检验（如随机抽问“你是否拆解过 3D 打印切片算法？”或深挖某行提交背后的物理动机），也只会更残酷地奖励那些真正下场动手、敬畏社区规则并持续压缩 Intent–Spec–Impl 落差的人。
+\end{knowledgebox}
+
+\end{document}

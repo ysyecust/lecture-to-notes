@@ -948,6 +948,74 @@
           "figures/fig40_google_sre_on_call.jpg": "4cbcd63f186692daf43dc1fc775af99f7b879125612235412697aa68b8b64055"
         }
       }
+    },
+    {
+      "file": "nju_gse_2026_15_open_source_ecosystem_zh.pdf",
+      "title": "第 15 讲：开源软件生态",
+      "order": 15,
+      "expected_pages": 38,
+      "duration_minutes": 96,
+      "instructor": "蒋炎岩",
+      "source_url": "https://www.bilibili.com/video/BV1RA1YzEE9f/",
+      "source_label": "B站",
+      "meta": "蒋炎岩 · 自由软件与倒金字塔、前端与打包生态、Goodhart 定律、XZ 供应链后门、Kindle 逆向与 Bitter Lesson",
+      "web_source": {
+        "tex": "source/lecture15/notes.tex",
+        "sha256": "324721e602ce93d22f75b8f1975c583a2d028c27bc632be8c05c480d8b200943",
+        "pdf_sha256": "d1179d192793dc54cfafd0464d08ab9a7c9bca8b889d0b6040e594403c265386",
+        "expected": {
+          "chapters": 9,
+          "figures": 41,
+          "images": 41,
+          "callouts": 14,
+          "tables": 2,
+          "math": 53,
+          "time_tokens": 82
+        },
+        "resources": {
+          "figures/fig01_crypto_complexity_meme.jpg": "93b19979cf46da9734b9aa4fc1db2ca13f1ee0992445f969d9b41cc4dd9214af",
+          "figures/fig02_new_era_taken_for_granted.jpg": "b409fbfd1092f56b2605f16616a48da70ee9b4f9167e2f521f5172c08658ebec",
+          "figures/fig03_1999_pentium_3dsmax.jpg": "c5ffcb6aca5b3de4885112e6362961bec97dde3049c717de1d22de9cb1a5da2d",
+          "figures/fig04_2001_cd_market.jpg": "9c9df4c58672f47654aa5a1bd874a9dee51670397dcc8dcc15e8f4df58934a81",
+          "figures/fig05_software_freedom_nature.jpg": "2701d8187ec1bd9cd9be5574e10ee5f8eb4083ae97b33bef14ed86721c1c2ad8",
+          "figures/fig06_gates_open_letter_1976.jpg": "187f1e8d6d33a53758fedf3c4842015ffbea492bd2457a450c29aa42ff6bbc05",
+          "figures/fig07_inverted_pyramid_gnu_linux.jpg": "f3b61e83cc3a3cc89bd33afee61fe4bf167f6ebd5e6dc8f3b6726ddef364e578",
+          "figures/fig08_rms_gnu_strategy.jpg": "0d29ced00073308025c49501664954e8116aed0ebd84b453dac26cac719ee0f7",
+          "figures/fig09_gnu_hurd_vs_linux.jpg": "6012a27f0ffa26575eb57a153683208c66ec8a172d4f709dacfb6d486d4ac15d",
+          "figures/fig10_linus_1991_intro.jpg": "16450ae500e9269428b626d52f5ed7e747511642314fe389db5be76cb3e1d75e",
+          "figures/fig11_debian_9_releases.jpg": "d10f047e907e6ac2d5775a7cea4cd9fba485085332db8eaf4134c58e70b93e1f",
+          "figures/fig12_apache_httpd_history.jpg": "695cc2d167601c5d8025adbc45bec0eac3ea8045835949cf5ef8452c17ad1774",
+          "figures/fig13_pyramid_chalkboard.jpg": "9f1609a584648e95d44fabb06c7e33107a7dece70393e89af8e3fb2619f93d19",
+          "figures/fig14_apache_project_ecosystem.jpg": "55c49bfc3aa52d374dc460d327b2cf2343fccfbb9c03130a3ac885fb5de9516b",
+          "figures/fig15_new_wave_yc_github.jpg": "9ebc576174995be6e939c0189b8f9e5722c0c523c189d46e9391f6127b7995ba",
+          "figures/fig16_browser_as_os_google_maps.jpg": "d2ab970c17bd9647f38fad4c3d1c80bc160edf2c10369f8a0219a3885b2d54ca",
+          "figures/fig17_frontend_jquery_bootstrap.jpg": "ceeabe6041d0ca4c722edaed9d19fbf405129536962c7e7c12e67dfcef2e2cd0",
+          "figures/fig18_bootstrap_1_layouts.jpg": "8803b7fa87e783f181a6c315ed17d3d023723c9a97a1db75f04a61b61e51bb95",
+          "figures/fig19_todo_state_frameworks.jpg": "662086b3474d02f6094e7821ff8f382c299601fa9a05a58bc4842f685bee8d55",
+          "figures/fig19b_frontend_dom_chalkboard.jpg": "f3469ecf1f456a70717af650fc4b6f8ffdbf158040875c87eac6b9de1d0903ae",
+          "figures/fig20_agent_era_paradigm.jpg": "44978f80a21240f9286ce066586c30dbcca3a3f8dbf99fd4f4cdd91c4343475d",
+          "figures/fig21_debian_constitution_lifecycle.jpg": "23b0e144b040153844b15d8905f6a45cbbfeb23ea007ef5c8af8cfc88c59f79a",
+          "figures/fig22_opensource_conventions.jpg": "72bd706b6ece87776f438b0275e1f6abab2f2ca36a48c770e92248c424ff2389",
+          "figures/fig23_mit_license_text.jpg": "f202fcb9d9ad453490c8d3591202a4e76acd3f7cc8f915b3a65f312deb5c5b86",
+          "figures/fig24_semver_2_rules.jpg": "3ede607c2ea6085a70c6a9be1dd3daa84a3ef98733750a5b44edbeaf98890f8b",
+          "figures/fig25_python_pypi_wheel.jpg": "0b10e3fa6491480006210cf9bfbf4cb3ff200ef47829c78992bfb4821bcf0957",
+          "figures/fig26_js_npm_multiversion.jpg": "93b646d4941105071d2f6cde7f0d0060e92d664fc9f175121599e28fed0b5c9d",
+          "figures/fig27_goodharts_law_ebpf.jpg": "367c163ddc3755bd29403d0ca52e60f97cb138c75c8ae7395679d61be3b01a31",
+          "figures/fig28_lofisu_resume_case.jpg": "c499433523c1a75f92838e891fa6d3ad6400dfda7f49a579e38c347617dac08c",
+          "figures/fig29_pr_coaching_vllm.jpg": "f9dc9668c362f6d5f45e9d9fb1842b2593c891795b4a8002584b8673736dbc29",
+          "figures/fig30_xz_jiatan_chain.jpg": "1cccc6248c44a824039b5a1064f6050353d52ac75441a284ca1ec77c82c6d8c8",
+          "figures/fig31_ssh_slowdown_xz.jpg": "8a58b7b0a70beaeaea35a957edded640f1a282702aa42901538ba73288fc9754",
+          "figures/fig32_oss_business_models.jpg": "21daf408822f60a806c4491c4999274ab62359315e44c8e7c835dcd662d119b9",
+          "figures/fig33_kindle_alpine_revived.jpg": "68d18c3a061b78aa96cde1ac746c147d208c272af8503747e7c7836bfc3a4f67",
+          "figures/fig34_kindle_reverse_spec_doc.jpg": "159b1933c8ce6fdfc63a696d71ac4d5ec0552344a95529fddf5554523c25f810",
+          "figures/fig35_future_intent_spec_impl.jpg": "ea69e6be47aeb06373df011e770debccae22fb0f3b795a53175433813bbdd8f3",
+          "figures/fig36_ai_web_3d_driving.jpg": "68edb5a4ad4e6a0ff114ccd239b1331fb1cea3041c14a16726af397e5444ae4e",
+          "figures/fig37_pavus_noip_pxe_lab.jpg": "3334f36f778a10fea29bc1a4a89858c8d99babd91939340061ce068034912ff2",
+          "figures/fig38_wish_coding_lab.jpg": "b18d3dcc5dba1e0250736cb3c8973b09e56149f4a72968e4b8841a2317043141",
+          "figures/fig39_vibe_fab_3d_print.jpg": "e3b4a80aece5f662de5ec7c8d9236c7b64ac83f09aeff771e7ce550f574bea7a",
+          "figures/fig40_bitter_lesson_flywheel.jpg": "18e6f87b71c499ea6b455cea0e3de7124f81a898f04c44946a20558f3f533b27"
+        }
+      }
     }
   ]
 }
