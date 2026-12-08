@@ -1016,6 +1016,68 @@
           "figures/fig40_bitter_lesson_flywheel.jpg": "18e6f87b71c499ea6b455cea0e3de7124f81a898f04c44946a20558f3f533b27"
         }
       }
+    },
+    {
+      "file": "nju_gse_2026_16_future_of_se_zh.pdf",
+      "title": "第 16 讲：软件工程的未来",
+      "order": 16,
+      "expected_pages": 32,
+      "duration_minutes": 97,
+      "instructor": "蒋炎岩",
+      "source_url": "https://www.bilibili.com/video/BV1MokZzBEmx/",
+      "source_label": "B站",
+      "meta": "蒋炎岩 · 原型与生产鸿沟、抽象与人类对齐、JIT 即时演化、Jitskit、Delta Debugging、ICSE 48 年词云、unkernel 与 Anyone×Anything 矩阵",
+      "web_source": {
+        "tex": "source/lecture16/notes.tex",
+        "sha256": "f24fa7f00dd6ef8a20b578a687aec0e48b172d2d9e385464a88403ec5486b592",
+        "pdf_sha256": "45bd347b22188ce0e98ff09545c97e6983dc75f214becc9ae9cb4c6058487178",
+        "expected": {
+          "chapters": 9,
+          "figures": 35,
+          "images": 35,
+          "callouts": 13,
+          "tables": 2,
+          "math": 57,
+          "time_tokens": 70
+        },
+        "resources": {
+          "figures/fig01_opening_course_outline.jpg": "10825436480e760b5e3c2b457dba7cdda0b9cc4beeb10281e02c9be73202d632",
+          "figures/fig02_tamagotchi_harness_demo.jpg": "bebd4e66cc83943709263b32f9c83855ddfe829828fbdc7d41d6fd9e1f1fd1cd",
+          "figures/fig03_tamagotchi_1997_hardware.jpg": "2a82ce3f29fac79ecb4706c918ff8c60abff99bf252bfc3fe374d06892e81de4",
+          "figures/fig04_board_intent_spec_pyramid.jpg": "06d5ecc523a1a301675863ed53dc4ad72522d277059889bdeee3429ddd7b6b4e",
+          "figures/fig05_ai_curriculum_prompt.jpg": "c152df8dcf0833d8e8c0127a728f27ec61eebca9d85718ab1927f9bcdd247324",
+          "figures/fig07_agent_maintenance_question.jpg": "a65236879465b7724dc688c2d3172d8859dd508a1b8cbd399e6131b8b89e4af9",
+          "figures/fig06_board_micro_abstraction_dp.jpg": "a3a321155f97f41c1ca5c911feed517c18e60b51cf4ab41b4fb1677a6bf64b72",
+          "figures/fig08_board_essential_interface.jpg": "baee8be855c1fb8896c2c3b94d6445a26f4552ac2927375d67ce469faf2dcd8d",
+          "figures/fig09_cafeteria_card_alignment.jpg": "ca7e88e5bae58eceae9860645d0f522045a9c7b63e24b672426915c152dd1f89",
+          "figures/fig10_hotspot_jit_tiered.jpg": "785cba159533ffc7a3447cdaedb04e3d63dde2552902d0a28323599c76d08dce",
+          "figures/fig12_thefacebook_2004_mvp.jpg": "cf63770fa02b8776a5f0c80dbcec5050bd49bb6f8771c7adb07f830079c8d413",
+          "figures/fig11_board_jit_vs_product_loop.jpg": "b23157888fd5512eadd7b9ca8a2fe8cb49dd4a68a26b44c33286c75ee9804d31",
+          "figures/fig13_burbn_to_instagram.jpg": "9bc59c377cd270a8ccaa1b92e925d4816af1ecb919d97976e4c888e487ddaffc",
+          "figures/fig14_icse98_runtime_evolution_slide.jpg": "1d007c6ea15b70611197d833d7d821436e2d793a773a5d88eadb87ae0090ec72",
+          "figures/fig15_icse98_cargo_architecture.jpg": "032b772694e6341412bd76adec3e6116d0a887fd5ca7be665cf28657f645b23f",
+          "figures/fig16_impl_is_just_a_cache.jpg": "e6fb212b4cc2be417ec503797bab22913fe7748209a046aaee037c4b7b5bbb9c",
+          "figures/fig17_jitskit_arxiv_abstract.jpg": "1e1dde0c6ee8c4790c59dec612cc8842d415f3099e9b14f7ac6bcc1962a87837",
+          "figures/fig18_jitskit_auditor_plot.jpg": "ae9125b6b9da119ea1d6fcdbc34e5fb1ed4044a64ae52d3e9b1ce07f6bca229f",
+          "figures/fig19_malleable_software_essay.jpg": "27ad5d831e8632e927f88d9485d952e67b88745b7c1e13a995fc505c66e9ab1f",
+          "figures/fig20_knowhow_alphazero_gamble.jpg": "1984d8ed06204914b43160d861e90d536787055d11b1819ab6537ec0296c197d",
+          "figures/fig21_paper_social_media_meme.jpg": "3f9b52903d7d63ffb07bc2bc8716e7b5de9a7a0686dc04fa76311eb1fdd5e345",
+          "figures/fig23_zeller_reader_summary.jpg": "ace61e9f5423a2c934997257078b7a4b6c6cd2d5ba7f1bf69e7476a9f32351b7",
+          "figures/fig24_ddd_live_debugger.jpg": "ff66ae23665c741edd9ce1bf913bfc5a7971ad7393671877f29ba5eca8216427",
+          "figures/fig22_zeller_delta_debugging_slide.jpg": "f41640b6b77e3c19738899c5d4bbcc6412e85bd8d1c9b769f55afc48afa27d2c",
+          "figures/fig25_icse_mip_list.jpg": "947d079a6ec7e6ee291c2ec2f544a5dc4f3c0873784f4f299997e009d7486feb",
+          "figures/fig26_icse_mip_48_years_slide.jpg": "0ae28e7fe84dcf6e0878408e391016f591170ef81a6cbf3db51883e971af9c0d",
+          "figures/fig27_icse_wordcloud_1975.jpg": "27022c0ac2dc71ae76dfba62286af81f3ba505f9de77d3a24dff8c0fa2180fe6",
+          "figures/fig28_icse_wordcloud_1994.jpg": "fdc147c4bee0cfdb7ed95b92ac6856a2965bd8bfb563cf51499b9ccdeb1128a4",
+          "figures/fig29_icse_wordcloud_2026.jpg": "371c0888a65274e5758531993a7d5987c9ce34db80e0bd0b86289dff278d07e9",
+          "figures/fig30_academia_vs_industry.jpg": "969ee0b34cba64c77bf05a5777a4b6f1c09f1e77002d50aac1250502a10f32e7",
+          "figures/fig31_collective_intelligence_pyramids.jpg": "8ca1972077b966814f8c76e57cbb914d6b8355dad3fceaf5c3647347c1d21881",
+          "figures/fig32_unkernel_slide.jpg": "7dcbc7da485da212f08e1a8e28d340af1607ff324d73f1ddfa7c1fce5b1b1158",
+          "figures/fig33_unkernel_boot_terminal.jpg": "c8f599d76eccd95e2077f238e55e6cd5d1ad674b23dec8a7d0bfd4c2dd7f6021",
+          "figures/fig34_unkernel_native_calc.jpg": "f63c2b5bcd62c2ad5bcaebb52df4d54e7972d546431c8c0df839cc6454b698ec",
+          "figures/fig35_anyone_anything_matrix.jpg": "c5477aec78aa4075a8f5552198b3e18c5cdb71faa586438aa1c927127c05702a"
+        }
+      }
     }
   ]
 }
