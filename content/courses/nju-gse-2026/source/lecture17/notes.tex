@@ -1,0 +1,696 @@
+\documentclass[a4paper]{article}
+
+% CJK support: prefer ctex, fallback to XeTeX native line breaking
+\IfFileExists{ctex.sty}{
+  \usepackage[fontset=fandol]{ctex}
+  \IfFontExistsTF{Songti SC}{\xeCJKsetup{AutoFallBack=true}\setCJKfallbackfamilyfont{\CJKrmdefault}{Songti SC}}{}
+  \IfFontExistsTF{Heiti SC}{\setCJKfallbackfamilyfont{\CJKsfdefault}{Heiti SC}}{}
+}{
+  \usepackage{fontspec}
+  \XeTeXlinebreaklocale "zh"
+  \XeTeXlinebreakskip = 0pt plus 1pt
+  \IfFontExistsTF{Songti SC}{\setmainfont{Songti SC}}{%
+    \IfFontExistsTF{Noto Serif CJK SC}{\setmainfont{Noto Serif CJK SC}}{}%
+  }
+  \IfFontExistsTF{Heiti SC}{\setsansfont{Heiti SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setsansfont{Noto Sans CJK SC}}{}%
+  }
+}
+
+% Basic packages
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage[margin=2.5cm]{geometry}
+\emergencystretch=3em
+\usepackage[most]{tcolorbox}
+\usepackage{etoolbox}
+\usepackage{listings}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={南京大学生成式软件工程第17讲：软件工程中的人类因素},pdfauthor={lecture-to-notes}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{tikz}
+\IfFileExists{pgfplots.sty}{
+    \usepackage{pgfplots}
+    \pgfplotsset{compat=1.18}
+}{}
+
+% ===== Highlight boxes =====
+\newtcolorbox{knowledgebox}[1]{
+    enhanced, colback=black!2!white, colframe=black!65, colbacktitle=black!65,
+    coltitle=white, fonttitle=\bfseries, title={#1}, attach boxed title to top left={yshift=-2mm, xshift=2mm},
+    boxrule=1pt, sharp corners
+}
+
+\newtcolorbox{importantbox}[1]{
+    enhanced, colback=red!3!white, colframe=red!45!black, colbacktitle=red!45!black,
+    coltitle=white, fonttitle=\bfseries, title={#1}, sharp corners
+}
+
+\newtcolorbox{warningbox}[1]{
+    enhanced, colback=red!5!white, colframe=red!75!black, colbacktitle=red!75!black,
+    coltitle=white, fonttitle=\bfseries, title={#1}, sharp corners
+}
+
+\newtcolorbox{practicebox}[1]{
+    enhanced, colback=green!3!white, colframe=green!45!black, colbacktitle=green!45!black,
+    coltitle=white, fonttitle=\bfseries, title={#1}, sharp corners
+}
+
+% ===== Code listings =====
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    stringstyle=\color{red!60!black},
+    commentstyle=\color{green!50!black},
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    captionpos=b,
+    extendedchars=false
+}
+
+% ===== Figure provenance and unit macros =====
+\newcommand{\vtag}{\protect\footnotemark}
+\newcommand{\srcnote}[1]{\footnotetext{视频画面时间区间：#1。若为裁剪图，时间区间仍对应原视频画面。}}
+
+% ===== Front-page metadata =====
+\newcommand{\notetitle}{软件工程中的人类因素}
+\newcommand{\notesubtitle}{南京大学生成式软件工程 · 第 17 讲}
+\newcommand{\noteauthors}{中文课程讲义 · lecture-to-notes}
+\newcommand{\notedate}{2026 年 12 月 15 日}
+\newcommand{\videochannel}{蒋炎岩主讲 / 绿导师原谅你了上传}
+\newcommand{\videopublishdate}{20261215}
+\newcommand{\videoduration}{95 分 11 秒}
+\newcommand{\videourl}{https://www.bilibili.com/video/BV1zTUNzXEDr/}
+\newcommand{\videocoverpath}{cover.jpg}
+
+\begin{document}
+
+% ===== Title page =====
+\begin{titlepage}
+\centering
+{\Large 课程笔记\par}
+\vspace{1.2cm}
+{\huge\bfseries \notetitle\par}
+\ifdefempty{\notesubtitle}{}{
+\vspace{0.3cm}
+{\large \notesubtitle\par}
+}
+\vspace{0.5cm}
+{\large \noteauthors\par}
+\vspace{0.3cm}
+{\large \notedate\par}
+\vspace{1.0cm}
+
+\ifdefempty{\videocoverpath}{
+{\small 请在生成笔记时填入视频封面图的本地路径。\par}
+}{
+\includegraphics[width=0.82\textwidth,height=0.40\textheight,keepaspectratio]{\videocoverpath}\par
+}
+
+\vfill
+\begin{tcolorbox}[width=0.9\textwidth, colback=black!2!white, colframe=black!60, sharp corners]
+\textbf{视频作者/频道}：\videochannel\par
+\textbf{发布日期}：\videopublishdate\par
+\textbf{视频时长}：\videoduration\par
+\textbf{视频链接}：
+\ifdefempty{\videourl}{
+未填写
+}{
+\href{\videourl}{\nolinkurl{\videourl}}
+}
+\end{tcolorbox}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{开场观察：后训练、\emph{test-time scaling} 与“AI 耿同学”的审计不对称}
+
+在正式进入“软件工程中的人类因素”这一主题之前，主讲教师首先从最近一周发生在模型界与学术界的几件新鲜事切入，展示当\textbf{后训练（post-training）}与\textbf{测试时扩展（test-time scaling）}叠加之后，人类社会原有的“能力边界”和“审计均衡”是如何被迅速打破的。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig01_opening_review.png}
+\caption{第 17 讲开场 Review \& Comments：GPT-6.3 Astra 的后训练观察与 2005 年键盘声学侧信道回顾\vtag}
+\end{figure}
+\srcnote{00:00:00--00:00:15}
+
+首先是对 \textbf{GPT-6.3 Astra} 的试用体感。按常规经验，小版本号升级往往意味着基座模型规模变化不大、甚至更小，主要修补边界缺陷；然而实际体验再次验证了两件事：其一，\textbf{后训练依然非常有用}，模型在三维空间推理、多模态视频理解等任务上出现显著跃升，同期国产模型 DeepSeek Flash 也有肉眼可见的进步；其二，\textbf{Persistent（持续干活）模式}大幅减少了人类在后面反复催促、纠偏的心智开销。但硬币的另一面同样刺眼：一旦你质疑它猜错了，这位“有毅力的助手”往往同样不遗余力地搜罗一大堆“证据”来做防御性胡扯，论证自己刚才并没有错。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig02_pen_video.png}
+\caption{“笔尾写字猜字”视频案例（\texttt{BV1smCkzpEct}）：仅凭镜头里的笔尾运动与沙沙书写声推断未拍到的文字\vtag}
+\end{figure}
+\srcnote{00:00:30--00:00:45}
+
+课堂紧接着展示了一个在网络上流传的视频案例：纸面上的字根本没有拍进画面，镜头只拍到笔杆与笔尾的微弱晃动，配合纸面摩擦声，模型竟然试图逆推出书写者写下的内容。主讲教师提醒大家，这种“看似神奇的侧信道猜解”在安全研究里并非新鲜事——早在 \textbf{2005年} 9 月 14 日（CCS'05），UC Berkeley 的研究者就已公开发表并演示过\emph{键盘声学泄漏（Keyboard acoustic emanations revisited）}：仅录下 10 分钟左右的敲键盘音频，算法即可复原出高达 96\% 的键入字符。换言之，人类开脑洞的本事一直很强，真正的变化在于过去需要安全博士花数月精巧建模的逆向攻击，如今被通用模型以极低门槛普及到了日常视野里。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig03_berkeley_keys.png}
+\caption{UC Berkeley 2005 年 9 月 14 日新闻稿：仅凭敲键盘声音还原输入文本\vtag}
+\end{figure}
+\srcnote{00:02:30--00:02:45}
+
+类似的一幕也出现在近期张小珺对姚顺宇的访谈中：谈话里有两处人名被剪辑“哔”掉了，声音缺失，但说话人的嘴型、时长和上下文仍在。于是有网友把视频交给 Agent，让它逐帧截图、检测口型起止、结合语境枚举候选姓名——结果 Agent 还真报出了两个具体名字。至于到底猜没猜对？由于原始音轨已经被遮蔽，外界本身也无法直接证伪。但这正好引出了 \emph{test-time scaling} 最朴素也最可怕的打开方式：\textbf{把循环写在外面，暴力枚举所有可能答案，再拿观测特征逐一比对}。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig04_yaoshunyu_lip.png}
+\caption{访谈“哔”音口型猜词案例：借助 Agent 逐帧截屏与上下文推理推测被消音的人名\vtag}
+\end{figure}
+\srcnote{00:03:45--00:04:00}
+
+当这种低成本、可批量执行的推理能力撞上学术诚信与历史档案时，平衡被彻底打破。过去，公开论证虽然容易取得，但因为存在专业壁垒，深度审计（retrospective scrutiny）需要同行专家付出高昂时间成本，社会由此维持着一种“微妙的平衡”。而在本课程第 2 讲中就曾讨论过：既然我们能用 AI 审稿，一旦教会它识别某种常见实验错误，为什么只查眼前的这一篇，而不把历年已发表论文全部扫一遍？
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig05_blacklight_site.png}
+\caption{Blacklight 学术诚信核查相关报道（《知识分子》，2026 年 12 月 14 日）：“AI 耿同学”成为现实\vtag}
+\end{figure}
+\srcnote{00:05:30--00:05:45}
+
+这一预言在 2026 年年底迅速照进现实。课堂展示了学术诚信核查机构 \textbf{Blacklight} 的报道与华盛顿大学医学院蛋白质设计研究所（IPD）官网声明：12月 10 日，Blacklight 宣称利用 AI 工具初步筛出 500 篇存在数据异常的生物医学论文（注：主讲教师在口头讲述时曾随口提及 10月 12日，而投影所引报道页面与 IPD 官网声明均标明事件发生于 \textbf{2026年 12月 10日与 12月 12日}）。其中一篇 \emph{Nature} 论文的共同通讯作者、2024 年诺贝尔化学奖得主 \textbf{David Baker} 于两天后的 12月 12 日发表公开声明向读者与期刊致歉，并表示仍在彻底调查电镜粒径分布与共聚焦荧光图像中的异常来源。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig06_david_baker.png}
+\caption{David Baker 于 2026 年 12 月 12 日在 UW IPD 官网发布的公开声明\vtag}
+\end{figure}
+\srcnote{00:05:45--00:06:00}
+
+课堂进一步指出，一旦检测脚本甚至能从矢量图数据点反推随机种子（例如固定 \texttt{random.seed(10)} 或 \texttt{42}）并批量核查知网硕士论文或历年顶会文章，“追溯性审计”的边际成本就趋近于零。这带来的并不只是效率提升，还有一种极度不对称的攻防格局：攻击者（核查方）只要找到任意一条可疑证据即可定案，而防守者（作者与导师）却必须回到数年前的原始实验里自证清白——甚至在现实里，“藏匿证据”反而成了某些人眼中成本最低的防御手段。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig07_test_time_scaling.png}
+\caption{“这只是一个开始……”：\emph{test-time scaling} 枚举历史错误与审计不对称的攻防格局\vtag}
+\end{figure}
+\srcnote{00:08:30--00:08:45}
+
+\begin{warningbox}{人人有责 = 无法追责，历史留档也会迎来批量复审}
+主讲教师顺手举了一个切身警示：不仅诺奖得主的论文会被扫描，每一位本科生的毕业论文同样长期留档。几年后假如有人把你的论文丢进审计 Agent，追问“表三里的这个数值到底是怎么算出来的？”，你还能找回当年那次实验的脚本、随机种子与原始数据吗？同样地，课堂也提到曾有用 browser-use 给校长信箱提意见或用 SD 卡视频技能自动识别违章的演示——技术平权之后，过去依赖“人力太贵没人真去查”维系的社会默契正在逐一瓦解。
+\end{warningbox}
+
+\begin{knowledgebox}{\emph{test-time scaling} 的两种外层循环}
+当单次前向推理不再受限于即时反应，把验证器或枚举循环写到模型外部就催生了两类冲击：其一是\textbf{单点侧信道枚举}（例如给被消音的口型、笔尾晃动或键盘声学片段逐一填入候选文本并比对特征）；其二是\textbf{历史文献批量回溯审计}（将检测固定随机种子、图表异常或实验漏洞的脚本遍历数千篇旧论文）。两者的共同后果是让“查错”成本暴跌而“自证”成本居高不下。
+\end{knowledgebox}
+
+\section{学校发 Token 了：额度、产品与“像素级复刻”的背后}
+
+开学时主讲教师曾半开玩笑地立过一句名言：“没有 token 的 CS 学生应该立即退学。”本讲开篇迎来了一个好消息：南京大学本科生院教学信息网（\texttt{jw.nju.edu.cn}）于 2026 年 11 月 24 日发布了《关于开展“阿里巴巴高校 AI 公益支持计划”资源申请的通知》（截至课堂截图时浏览次数已达 16,651 次）。根据通知，阿里巴巴集团（阿里云）捐赠 \textbf{Qoder CN 团队版席位}支持学校教学、管理与科研，2026年 12月 为项目内测期（12月 1日、12月 15日为资源配发日，12月 31日内测结束），个人无需绑定支付方式。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig08_nju_token_notice.png}
+\caption{南京大学本科生院“阿里巴巴高校 AI 公益支持计划”官方通知（2026 年 11 月 24 日）\vtag}
+\end{figure}
+\srcnote{00:13:45--00:14:00}
+
+每个席位每月的标准额度为 \textbf{3,000 点 Credits}。主讲教师让 GPT 帮忙估算后得知，这一档位大致相当于每月 \textbf{99元} 的付费订阅。虽然不算廉价，但如果选用平台内打折的千问系列模型，个人轻度日常使用基本够用；相反，若盲目调用单价极高的重型模型（例如课堂提到的 Kimi K3.1），可能仅仅打一声 “Hello” 就会消耗掉当月约 \textbf{0.5\%} 的额度，一个复杂任务就能瞬间见底。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig09_qoder_token_slide.png}
+\caption{“学校发 Token 了！”：3,000 Credits（约 99 元/月）估值与 12 月新发布的 QoderBot 演示入口\vtag}
+\end{figure}
+\srcnote{00:15:15--00:15:30}
+
+随后的课堂实时演示里，主讲教师点开了 12月初（约 12月 2日—3日）刚发布的 \textbf{QoderBot}，吐槽这是一个令人眼熟到哭笑不得的界面：左侧联系人栏躺着一位叫“软件工程师”的对象，右侧是一台“软件工程师的电脑”，整体交互几乎是对 Grok Bot 等竞品的“像素级复刻”。更有趣的是一个小故障：在请 QoderBot 连接 GitHub 并完成授权后，教师输入了一句“再试下”，Agent 立刻准备重新发起配对码流程；可过了一会儿，它自己又报告说“其实上次就已经登录成功了”。在人类语言里，“再试下”究竟是\textbf{再查一次当前登录状态}，还是\textbf{再执行一次登录流程}？这恰恰是自然语言与精确系统状态之间最微妙的歧义，也是任何竞品界面截图里都看不出来的工程细节。
+
+\begin{knowledgebox}{从 “再试下” 看幂等性与意图消歧}
+同一句自然语言“再试下”，对状态机而言对应着截然不同的两种操作：一个是无副作用的只读探测（\texttt{check\_auth\_status()}），另一个是会废弃旧凭据或打断会话的有副作用重试（\texttt{re\_authenticate()}）。当 Agent 接入真实外部授权系统时，若缺乏先探测状态再决定是否发起变更的守卫逻辑，就极易把已经成功的步骤重新弄坏。
+\end{knowledgebox}
+
+\section{预计十二点半送达：人因软件工程与指标错位}
+
+借由前面一连串“人怎么用工具、工具怎么反过来塑造人”的现象，课程正式切入经典学科分支——\textbf{人因软件工程（Human Factors in Software Engineering）}。它研究的是人在开发软件时如何思考、决策、协作与使用工具，以及这些行为如何反过来影响软件质量、开发效率与开发者自身的体验：什么样的代码更容易读懂和记住？刚顺着函数调用链跟到一半，被同学打断三次，你还能想起自己刚才要查什么吗？赶了一夜 DDL 又在代码审查（Code Review）里挨了一顿痛骂，明天你还有意愿提修改意见吗？
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig10_human_factors.png}
+\caption{人因软件工程的核心议题：程序理解（Xia 等人发现平均约 58\% 时间）、认知负荷、开发者心理与人机交互\vtag}
+\end{figure}
+\srcnote{00:17:45--00:18:00}
+
+课堂引用了软件工程顶刊 TSE 2017 的一项实证研究：Xia 等人跟踪了 7 个项目的 78 位开发者，估计他们平均约有 \textbf{58\%} 的工作时间花在\textbf{理解程序（Program Comprehension）}上（包括读代码、查文档与翻网页）。历史上甚至有研究者把程序员塞进核磁共振仪（fMRI），观察大脑在阅读代码时的激活区域。但 AI 来了以后，许多旧问题必须翻篇重问：以前教学界关心的是“怎样让初学者看懂递归”；今天递归是 Agent 写的，初学者要面对的问题变成了“\textbf{我该不该相信这段代码能用}”——尤其是当 Agent 还顺手附上一页头头是道、排版精美的正确性证明时，他是会更警惕，还是更容易放下戒备？
+
+为了说明“人因与社会因素”如何以一行代码为入口切进现实世界，主讲教师给出了本讲最具穿透力的案例之一：\textbf{外卖平台的 ETA 预测与骑手考核}。假设你在外卖平台实习，给顾客看的预计送达时间（ETA）模型已经算好了，现在需要填入骑手的送达期限。编辑器替你自动补全了一行非常贴切、类型完全正确、连老手都不会多看一眼的代码：
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig11_rider_eta.png}
+\caption{“预计 12:30 送达”，12:31 送到骑手就迟到了？预测值 \texttt{order.eta} 与考核阈值 \texttt{rider\_deadline} 的混淆\vtag}
+\end{figure}
+\srcnote{00:19:30--00:19:45}
+
+\begin{lstlisting}[language=Python, caption={看起来毫无语法破绽、却把预测统计量直接变为惩罚基准的一行补全}]
+rider_deadline = order.eta
+\end{lstlisting}
+
+假如 ETA 模型输出的是实际送达时间分布的\textbf{中位数} $\hat{t}_{0.5}$，即满足超过一半时间早到、一半时间晚到的统计特性，那么在 100 单都向顾客显示“预计 12:30 送达”的订单里，设实际送达时刻为 $T$，则：
+
+\[
+P\bigl(T > \text{rider\_deadline}\bigr) = P\bigl(T > \hat{t}_{0.5}\bigr) = 50\%
+\]
+
+其中：
+\begin{itemize}
+  \item $T$ 为骑手将餐品实际送达顾客手中的时刻；
+  \item $\hat{t}_{0.5}$ 为面向顾客展示的 ETA 预测分布中位数（例如 12:30）；
+  \item $\text{rider\_deadline}$ 为平台考核系统判定骑手是否“超时”的硬性截止时间。
+\end{itemize}
+
+从统计学角度看，一个让早到和晚到恰好各占 \textbf{50\%} 的中位数预测模型非常准确、几乎无偏；可当你轻轻点下 Approve，面向顾客的\textbf{预测}就瞬间变成了面向骑手的\textbf{考核}——100 单里恰好 50 单要算骑手超时！而 12:31 拿到午饭的你，大概根本没觉得人家迟到。
+
+\begin{importantbox}{Write Spec 之前多了一道题：“听谁的？”}
+顾客想知道什么时候下楼拿饭，平台想知道骑手有没有偷懒，骑手还想反问“饭店晚出餐的那十分钟算谁的”。在传统的 Intent $\to$ Spec $\to$ Impl 链条里，我们一直在教工程师如何填平意图到实现之间的落差；但到了社会技术系统里，写规约之前首先必须回答一个非技术问题：\textbf{你对齐的是哪一方的利益？}正如选课系统里最后一个名额，数据库课可以保证绝对不超卖，但它决定不了这个名额究竟该给“手速最快的同学”，还是给“只差这一门课才能按时毕业的同学”。
+\end{importantbox}
+
+\section{星期五归谁：交易成本、生产率红利与分配权}
+
+沿着骑手和平台再往外推一步，课堂提出了一个更宏大的问题：把整个世界看成一个大系统，\textbf{为什么市场上会同时存在大厂、小厂和初创企业？}——以及为什么我们常调侃“1949年入国军”似的选错赛道，却很少追问产业边界到底是怎么长出来的？
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig12_coase_eleme.png}
+\caption{从饿了么 2008 年交大宿舍创业到科斯《企业的性质》：交易成本与管理成本的权衡\vtag}
+\end{figure}
+\srcnote{00:21:15--00:21:30}
+
+\textbf{2008年}，上海交通大学的张旭豪和室友们在宿舍里自己给人送饭，后来做成了“饿了么”，一年后已有 \textbf{50家} 餐馆加盟。试想同一条街上有三家小饭店，每家恰好各有一份饭要送到同一栋宿舍楼——由一个人合并跑一趟显然最划算。但如果没有平台，三个老板必须互相知道对方手里有什么单、约定谁去送、商量怎么分账、饭洒了还得有人扯皮赔钱。经济学里把这些\textbf{找人、谈条件、确保约定兑现的摩擦开销}称为\textbf{交易成本（Transaction Cost）}。外卖平台把订单集中收上来统一调度，正是靠大幅压低交易成本站稳了脚跟。
+
+那平台为什么不干脆把整条街的饭店全买下来自己炒菜？因为买下来之后，明天这家店换厨师、后天那家店改菜单、后厨损耗与人员偷懒全都归你管。沿着经济学家科斯（Ronald Coase）在 1937 年经典论文《企业的性质》（\emph{The Nature of the Firm}）里的框架，企业的合理边界恰好停在\textbf{边际上多管一件事所省下的交易成本，正好抵消多出来的内部管理成本}之处。于是，派单可以高度集中到大平台，炒菜依然留在无数独立小饭店里，同一条街既容得下巨头，也曾经给几个饿肚子的大学生留出创业窗口。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig13_friday_who.png}
+\caption{“高级智力一直是极度稀缺的资源”：效率提升 25\% 之后，每单省下的 1 元与多出的星期五归谁？\vtag}
+\end{figure}
+\srcnote{00:26:00--00:26:15}
+
+接下来，假设你毕业进了平台，写出了更聪明的派单算法，让骑手少等几次出餐，生产率恰好提升了 \textbf{25\%}：
+
+\[
+\eta = \frac{5 - 4}{4} = 25\%, \qquad
+W_{\text{keep}} = 5 \times 5 = 25\text{ 元/时}, \qquad
+W_{\text{cut}} = 5 \times 4 = 20\text{ 元/时}
+\]
+
+其中：
+\begin{itemize}
+  \item $\eta$ 为算法改进带来的单位时间派单吞吐量增幅（从每小时 4 单升至 5 单）；
+  \item $W_{\text{keep}}$ 为维持单价 5 元不变时骑手的时薪（由原来 $4 \times 5 = 20$ 元/时升至 25 元/时）；
+  \item $W_{\text{cut}}$ 为单价下调至 4 元后骑手的时薪（尽管多送了 1 单，时薪仍停留在 20 元/时）。
+\end{itemize}
+
+这里浮现出两种截然不同却同样稀缺的能力：一种是“凭空创造生产力”的高级智力（写一段算法，全国几十座城市都能跟着少等几分钟）；另一种是“驾驭他人、让商家/骑手/顾客都按你的规则办事”的组织与定价能力。派单算法是你写的，可每单省下来的那 1 元究竟流向顾客少付、骑手多挣还是平台多留，从来不由写代码的人拍板。把同一道题转回自己身上：\textbf{假如 AI 也让你的编程生产率提升了 25\%，原来五天的工作量四天就干完了——多出来的那个星期五归谁？}
+
+\section{给全校同学分 Token：从 1,000 个席位到一万亿元国债}
+
+为了让大家切身体验“分配权”在系统里的重量，主讲教师把刚才南大发免费 Token 的好消息改造成了一道极接地气的思想实验：假如学校手里一共只有 \textbf{1,000 个 Qoder 席位}，按每席每月 99 元估算，一年总赞助规模接近 \textbf{120万} 元（精确为 $1{,}000 \times 99 \times 12 = 1{,}188{,}000$ 元）；而全校大约有 \textbf{5万} 名同学都不想“退学”。请问，这 1,000 个席位怎么分？
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig14_qoder_1000_seats.png}
+\caption{“资源总会分配，如何分配？”：1,000 个 Qoder 席位与 5 万名同学的机制演化思想实验\vtag}
+\end{figure}
+\srcnote{00:30:15--00:30:30}
+
+\begin{center}
+\begin{tabular}{p{3.2cm}p{5.0cm}p{5.2cm}}
+\toprule
+\textbf{分配规则} & \textbf{直觉上的合理性} & \textbf{迅速涌现的博弈与制度演化} \\
+\midrule
+先到先得 & 规则简单、表面绝对公平 & 会写抢票/抢号脚本的 CS 同学通吃 \\
+按历史用量续期 & 避免宝贵席位被闲置浪费 & 催生 \emph{tokenmaxxing}，大家比谁烧 token 多 \\
+按科研成果评审 & 优先投给最能产生价值的人 & 需提交申请书+同行评审 $\Rightarrow$ 发明了“基金委” \\
+按院系比例切块 & 校领导精力有限、无法逐份审 & 层层授权再分配 $\Rightarrow$ 发明了“行政层级” \\
+每周轮换一人一周 & $1{,}000 \times 50 = 50{,}000$，人人有份 & 所有人都疯狂竞争交大作业前的那一周 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+回头再仔细读南大本科生院的真实通知，一切忽然变得非常耐人寻味：实际席位与个人账号绑定；使用率低且无“正当理由”，下一周期优先级可能调整；额度不够想申请额外资源包，需要提交任务说明、阶段成果和后续计划。你看，token 用量非常容易统计，可“有没有正当理由”“做得好不好”依然绕不开人类判断。哪怕只是发一个免费账号，最终也必须回答\textbf{谁来分、凭什么分、谁有权破例}。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig15_trillion_bond.png}
+\caption{把分配题放大到一万亿元：2024 年中央预算超长期特别国债到江苏一级能效笔记本 20\% 补贴的流向图\vtag}
+\end{figure}
+\srcnote{00:36:30--00:36:45}
+
+接下来，课堂把分配题的量级放大了一万倍：如果你手里不是 1,000 个席位，而是 \textbf{1万} 亿元超长期特别国债呢？2024 年国务院向全国人大提交预算草案并获批准，当年发行的 1 万亿元超长期特别国债中，\textbf{7,000 亿元}用于“两重”（国家重大战略实施与重点领域安全能力建设），\textbf{3,000 亿元}用于“两新”（大规模设备更新和消费品以旧换新）。在执行链条上，国家发改委筛选项目清单交给财政部，财政部发行国债、下达预算，中央部门和地方按进度组织实施。这看似离本科生很远，却实实在在流进了你的购物车——按江苏当年的消费品以旧换新补贴办法，买一台符合一级能效标准的笔记本电脑，成交价 5,000 元，补贴 20\%：
+
+\[
+P_{\text{pay}} = P_{\text{list}} \times (1 - r) = 5{,}000 \times (1 - 0.20) = 4{,}000\text{ 元}
+\]
+
+其中：
+\begin{itemize}
+  \item $P_{\text{list}} = 5{,}000$ 元为符合江苏一级能效补贴条件的笔记本电脑标价/成交价；
+  \item $r = 0.20$ 为政府确定的消费品以旧换新补贴比例（20\%，中央与地方合计承担 1,000 元）；
+  \item $P_{\text{pay}} = 4{,}000$ 元为消费者在结账时实际支付的金额。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig16_board_world_pyramid.png}
+\caption{课堂板书：外部“世界”与“主观”如何穿过金字塔顶端并最终约束 \emph{Intent $\to$ Spec $\to$ Impl}\vtag}
+\end{figure}
+\srcnote{00:37:15--00:37:30}
+
+正如这一刻左侧黑板所画的示意图（见上图）：工程师写结账程序时，看到的往往只是一个冰冷的浮点数 \texttt{0.2}；但在真实世界里，那个 \texttt{0.2} 是党中央、国务院、全国人大、发改委、财政部和地方政府层层协调后落到代码最底层的投影。不理解金字塔上面的世界，就很难真正理解自己正在写的规约从何而来。
+
+\begin{warningbox}{从一万亿元国债到结账系数 \texttt{0.2} 的执行链}
+在软件代码里写下 \texttt{discount = 0.2} 只需一秒，但这个数字在现实世界经过了完整的预算与执行分层：先由党中央确定方向、国务院编制预算草案、全国人大审查批准；再由国家发改委筛选项目清单、财政部发行 1 万亿元超长期特别国债（7,000 亿元“两重”+ 3,000 亿元“两新”）并下达预算；最终落地为地方补贴规则（如江苏一级能效笔记本电脑减免 20\%，中央与地方合计补贴 1,000 元）。写业务代码若脱离了背后的政策边界与适用条件，极易在规则调整或资格判定时酿成生产故障。
+\end{warningbox}
+
+\section{管理的金字塔：沟通爆炸、螺丝钉化与《哥达纲领批判》}
+
+理解了外部资源分配之后，镜头切回公司内部。前面课堂曾吐槽 QoderBot 长得像竞品的“像素级复刻”，但如果换你坐到产品经理和业务负责人的位置上，结论可能会立刻反转。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig17_mgmt_pyramid.png}
+\caption{管理的金字塔：为什么在 KPI 考核压力下，团队很难拒绝“竞品截图就是需求文档”的稳妥路线\vtag}
+\end{figure}
+\srcnote{00:38:45--00:39:00}
+
+课堂列出了两条公开商业报道来还原大厂内部的组织压力：其一，《财经》杂志于 2026 年 7 月 21 日报道，阿里千问办公计划整合 QoderWork、悟空和 MuleRun 三款 Agent 产品；其二，2026 年 12 月 9 日，阿里宣布在 Alibaba Token Hub（ATH）事业群成立企业级 AI 事业部（Enterprise AI），把千问办公、钉钉、Qoder、瓴羊等团队装进同一个盘子，由年轻高管陈宇森统筹。试想下个月就要考核 KPI、决定你的团队明年还保不保得住——竞品已经跑通并被市场验证的功能你拿不出来，你敢把全部筹码押在一个没人做过的新点子上吗？对管理者而言，\textbf{竞品的一张截图，左手是需求文档，右手是验收标准}。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig18_qwen_office_news.png}
+\caption{《财经》2026 年 7 月 21 日报道：千问办公整合 QoderWork、悟空、MuleRun，以及“产品整合易，人心整合难”\vtag}
+\end{figure}
+\srcnote{00:40:30--00:40:45}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig19_ali_org_merge.png}
+\caption{2026 年 12 月 9 日阿里企业级 AI 事业部组织调整报道：钉钉、Qoder 与千问办公并入同一协同体系\vtag}
+\end{figure}
+\srcnote{00:41:15--00:41:30}
+
+许多工程师讨厌开会、写周报、搞汇报，心里总幻想一个“全员扁平、零损耗协作”的乌托邦。课堂用最简单的组合数学击碎了这个幻想：假设一个团队有 $n$ 个人，为了把需求对齐，每两个人两两核对一遍，可能的沟通关系数量按 $O(n^2)$ 平方爆炸；而引入一级分组管理（100 人分为 10 组、每组 10 人，组内两两核对、10 位组长再两两核对）后，通信边数量瞬间下降一个数量级：
+
+\[
+E_{\text{flat}}(100) = \binom{100}{2} = \frac{100 \times 99}{2} = 4{,}950, \qquad
+E_{\text{hier}}(10 \times 10) = 10 \times \binom{10}{2} + \binom{10}{2} = 10 \times 45 + 45 = 495
+\]
+
+其中：
+\begin{itemize}
+  \item $E_{\text{flat}}(n) = n(n-1)/2$ 为扁平全连接结构中可能的双人沟通对总数；
+  \item $E_{\text{hier}}$ 为单层分组树状结构中，组内边（每组 $\binom{10}{2}=45$，共 10 组）与组长间边（$\binom{10}{2}=45$）之和；
+  \item 两者相差的 $4{,}950 - 495 = 4{,}455$ 条边，正是层级管理为你“剪枝”掉的沟通成本。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig20_flat_dream.png}
+\caption{“扁平”只活在梦里：100 人全员对齐需 4,950 条沟通边，一级管理压至 495 条，却留下了最致命的盲区\vtag}
+\end{figure}
+\srcnote{00:45:30--00:45:45}
+
+当然，现实里没人真会开 4,950 次会；真正尖锐的问题在于：\textbf{被剪掉的那 4,455 条沟通边里，哪两个人恰好最应该聊一聊？}比如一个工程师在做给顾客看的预计送达时间，另一个工程师在做骑手考核阈值。两边的周报里都兴高采烈地写着“已接入 ETA，单元测试通过”，两位组长碰头看一眼周报，能发现刚才那个 50\% 骑手超时的灾难吗？
+
+分工还会带来一个更扎心的副产物，恰与第 16 讲的结论严丝合缝：上一讲我们说“规约和验收测试留下来，实现可以随时替换”。当你辛辛苦苦花了三个月理清模块边界、写好全套验收测试并证明自己能交付时，这套测试\textbf{同样能用来验收另一个人的实现、甚至请 Agent 来竞标替代你}。站在出资人的表格视角里，你这个岗位终于可以被精确量化成“每月成本多少、交付标准是什么”的一颗\textbf{螺丝钉}。真正不可轻易替代的，反倒是把模块切完以后，依然敢站出来接住“从用户下单到骑手拿到钱”这整条\textbf{完整结果交付}、并在表格之外的意外发生时有权调人改规则的人。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig21_marx_gotha.png}
+\caption{“忽然发现，读懂马克思了！”：《哥达纲领批判》（1875）中分配取决于生产条件的洞见\vtag}
+\end{figure}
+\srcnote{00:47:45--00:48:00}
+
+讲到这里，主讲教师笑着感叹自己“忽然读懂了马克思”。1875 年《哥达纲领批判》中有一句经典论断：消费资料的任何一种分配，都不过是生产条件本身分配的结果。放到软件工程语境里再直白不过——你手里握着一份派单算法的源代码，平台手里握着订单入口与资金结算系统，两边对“每单省下来的 1 元归谁”究竟各有多大发言权？所有制、分配权与系统代码就这样连在了一起。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig22_politics_course.png}
+\caption{“为什么学计算机还要上马原？”：从 1949 年《共同纲领》到 1950 年南大/金陵大学及后续课程演进\vtag}
+\end{figure}
+\srcnote{00:51:30--00:51:45}
+
+由此还引出了一段颇具思辨色彩的历史“暴论”：计算机系学生为什么要上政治课？1948年、1949年的历史转折中，《共同纲领》把知识分子政治教育与国家建设联系起来；1950 年初南京大学将社会发展史、政治经济学等列为公共必修课，同年春天金陵大学甚至先停课一个月集中学习社会发展史（同时把其他专业必修课的自主权逐级下放至院与系）；1952 年全国高校课程方案在理工农医专修科设 136 学时“政治经济学”，2007 年秋统一设“马克思主义基本原理概论”。教师认为，政治课在客观上一直在隐形地筛选未来的管理人才——同样背过相同的考点，大多数人考完就还给了老师；但少数同学在面对“1,000 个免费账号怎么分”这类现实问题时，会忽然意识到自己手里已经有一套分析社会如何运转的抽象模型。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig23_office_politics_gap.png}
+\caption{办公室政治与 Intent-Spec-Impl 落差：引用冯·诺依曼对“生活复杂性”的名言\vtag}
+\end{figure}
+\srcnote{00:53:30--00:53:45}
+
+\begin{knowledgebox}{冯·诺依曼的名言与软件工程的两类复杂性}
+正如课件所引 John von Neumann 的名言：\emph{“If people do not believe that mathematics is simple, it is only because they do not realize how complicated life is.”} 软件工程既要在技术侧填平 \texttt{Intent} $\to$ \texttt{Spec} $\to$ \texttt{Impl} 的落差，也要在组织侧消化生命周期、资源分配与利益博弈带来的复杂性。
+\end{knowledgebox}
+
+\section{一百个人一起干，还是分两队赛马？}
+
+如果管理这么麻烦，那么管理的目标最低可以定到什么程度？主讲教师给出了一套非常务实、甚至带点自嘲的阶梯标准：两个人写一个 shell，改管道接口只需转过椅子商量一下；如果换全班一百个人一起写，光解释旧接口为什么这么定就会耗光一整周，最终连两个人原本能交的版本都交不出来——这就是校园合作中极其常见的 \textbf{$1 + 1 < 1$}。如果肯花代价先约定接口，让一组修管道阻塞、另一组同时做历史命令搜索，周五两样都能交付，做到 \textbf{$1 + 1 > 1$} 就已经很了不起了。至于管理书上天天吹嘘的 $1 + 1 > 2$，现实里往往只敢想想。
+
+既然整合如此困难，为什么大公司还会\emph{故意}让两拨人同时做同一件事？例如 \textbf{2018 年 2 月 9 日上午}，腾讯旗下天美工作室的《绝地求生：全军出击》与光子工作室的《绝地求生：刺激战场》同一天开服——两支队伍领了同一道大作业题，交上来的还都是官方正版。这种组织策略被称为\textbf{“赛马”}。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig24_horse_racing.png}
+\caption{“管理的目标有多低？”与双队赛马概率题：100 人合做（70\%）vs 两支 50 人队伍（各 50\%）\vtag}
+\end{figure}
+\srcnote{01:01:00--01:01:15}
+
+为了判断赛马究竟划不划算，课堂做了一道极漂亮的概率计算题。假设工期相同、验收标准相同，只要有一份过关就算按时交付：100 人合做的成功概率是 \textbf{70\%}；拆成甲、乙两支 50 人队伍各做各的，每队单独按时交付的概率都是 \textbf{50\%}。该选哪一种？
+
+答案并不唯一，因为它完全取决于两队失败之间的\textbf{相关性}：
+\begin{itemize}
+  \item 若甲、乙两队成败\textbf{完全独立}，只有两队同时失败（概率为 $0.5 \times 0.5 = 25\%$）才无法交付，因此整体成功概率升至 $1 - 25\% = 75\% > 70\%$，赛马占优；
+  \item 若两队存在\textbf{共同单点依赖}（例如都在等同一组基础设施团队完成登录服务，登录挂了大家都挂），整体成功概率跌回 $50\% < 70\%$，赛马反而血亏！
+\end{itemize}
+
+把问题再一般化：记“在甲队失败的条件下，乙队仍能成功的条件概率”为 $q = P(\text{乙成功} \mid \text{甲失败})$，则赛马系统的总交付概率为：
+
+\[
+P_{\text{race}} = 0.5 + 0.5\,q > 0.70 \iff q > 0.40
+\]
+
+其中：
+\begin{itemize}
+  \item $0.5$ 为甲队直接成功交付的概率（此时乙队结果不影响本次交付）；
+  \item $0.5\,q$ 为甲队失败后由乙队补救成功的联合概率；
+  \item $q > 0.40$（即 40\%）是单纯从“按时交付概率”角度衡量赛马优于单队合做的临界阈值。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig25_board_multi_role.png}
+\caption{课堂板书：多角色 \emph{Intent/Spec/Leader/Qoder} 协作图，呼应“共同依赖”与赛马失败传播路径\vtag}
+\end{figure}
+\srcnote{01:01:15--01:01:30}
+
+\begin{practicebox}{对多 Agent 并发的直接启发：第二份答案凭什么能绕开第一份的坑？}
+这个赛马公式同样适用于你今天每天都在做的多 Agent 协作：当你同时开两个 Agent 解同一道难题时，如果它们用的是同一份模糊提示词、同一个基座模型、甚至共享了同一段有误的上下文假设，它们本质上是在等同一套“登录服务”——此时第一份答案最容易想错的那一步，第二个 Agent 极可能原封不动再踩一遍（$q \ll 40\%$）。只有刻意制造上下文、方法或模型的多样性，赛马才真正带来概率增益。此外，人类赛马还有一项没算进公式的隐性成本：假如两队都做成了、各攒了一批用户，偏偏拍板赛马的老板调走了，\textbf{谁还有权宣布比赛结束？}
+\end{practicebox}
+
+\section{架构即政治：康威定律、管理者上下文窗口与 Reward Hacking}
+
+上一个问题里提到的“两套各自拥有用户的系统谁也不愿被砍掉”，在公司里就演变成了大家最熟悉的日常奇观：为什么同一家公司里同时存在两套几乎一模一样的中台？跑去跟老板建议“合并了吧”很容易，可谁来承担迁移老客户的延期锅？今年省下来的人力又算谁的政绩？
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig26_context_window.png}
+\caption{管理者的 Context Window：信息带宽有限导致“嫡系”自然涌现\vtag}
+\end{figure}
+\srcnote{01:03:00--01:03:15}
+
+这种僵局背后的一个底层硬件约束，是\textbf{人类管理者同样拥有极其有限的上下文窗口（Context Window）}。一百个人交了周报，老板一天只来得及细看两份，他会看谁的？自然是上一次替他把事办成、遇到坏消息也肯第一时间如实告知的人。半年过去，这个人比别人更懂老板要什么，也顺理成章拿到了更多关键机会——即便老板从没刻意想过培养“嫡系”，旁人眼里也早已清晰认出了谁是他的嫡系。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig27_insider_99pct.png}
+\caption{课堂展示的职场观察网帖（2026 年 12 月 8 日）：某大厂 13 级员工谈《嫡系修炼攻略》与汇报主观性\vtag}
+\end{figure}
+\srcnote{01:04:00--01:04:15}
+
+课堂随后展示了一篇 2026 年 12 月 8 日流传的大厂内部网帖摘录，其中有一句极其尖锐的话：在庞大的现代企业里，让数以万计员工每季度提交的汇报总结，可能有 \textbf{99\%} 都带有极强的主观产出色彩，上级的评价几乎成了衡量成败的唯一指标——而所谓“人情世故”，剥开包装后往往只剩下两个字：“听话”。当然，极端失控的办公室政治甚至会跨越底线滑向恶性犯罪。课堂提及比特大陆、林奇等案例，并展示了腾讯网关于游族（三体公司）前 CEO 许垚投毒案的公开报道（2024 年 3 月一审死刑，2025 年 11 月 20 日二审裁定维持原判；注：课堂口头曾推测“到 2026年 应该已经执行”，该句属于主讲人现场口头推测，与新闻页面所列截止时间存在区别，讲义在此严格区分呈现）。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig28_yoozoo_case.png}
+\caption{腾讯网公开报道截图：游族前 CEO 许垚投毒杀人案二审维持原判（极端失控案例）\vtag}
+\end{figure}
+\srcnote{01:09:45--01:10:00}
+
+当组织边界、汇报关系和沟通成本持续沉淀，它们就会被直接“刻录”进软件代码里，这正是著名的\textbf{康威定律（Conway's Law）}。Melvin Conway 在 1967 年投稿、1968 年发表的文章中写道：\emph{“Any organization that designs a system will produce a design whose structure is a copy of the organization's communication structure.”} 他当年观察到一个经典例子：一家机构有 8 个人要写两个编译器，5 人写的 COBOL 编译器最终分成了 5 个阶段，3 人写的 ALGOL 编译器最终分成了 3 个阶段。后来 Tom Cheatham 还补了一个辛辣的玩笑版修正：
+
+\[
+\text{Passes}_{\text{COBOL}}(n) = n - 1
+\]
+
+其中：
+\begin{itemize}
+  \item $n$ 为被指派开发 COBOL 编译器的团队总人数；
+  \item $\text{Passes}_{\text{COBOL}}$ 为最终编译器架构中的扫描遍数（phase/pass），减去的 $1$ 代表“总得有一个人当领导”。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig29_conway_law.png}
+\caption{架构即政治：Conway's Law（1967 投稿，1968 发表）与 Tom Cheatham 的 $n-1$ 遍修正\vtag}
+\end{figure}
+\srcnote{01:10:45--01:11:00}
+
+课堂把这个机制还原得非常生动：假设解析、类型检查、优化、代码生成由四个组各自负责。现在优化组急需某个表达式的类型信息，类型检查组明明早就算过，偏偏没写进中间表示（IR）文件里。若要改格式，两组得一起开会协调协议、排期发版、出事还得联合排查；如果优化组自己在内部多扫一遍就能推出来，你猜最后会多一场会，还是多一遍扫描？于是，组织边界就这样一点点固化成了代码里的多余遍数，或者微服务之间的网络接口。同样，选 Rust 还是 Go、接开源还是自研、重构还是打补丁，表面上是技术辩论，背后往往藏着“换了语言哪个组能接手”“接了开源明年还给我们组批编制吗”的政治账。因此，\textbf{要真正看懂一座“屎山”，你必须同时摊开两张图：一张是软件架构图，另一张是当年的组织架构图。}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig30_reward_hacking.png}
+\caption{Reward Hacking 几乎不可避免：低级版的指标作弊与高级版的“救火英雄 vs 防火专家”失衡\vtag}
+\end{figure}
+\srcnote{01:13:00--01:13:15}
+
+既然主管评估难以完全客观看清真实贡献，很多组织会试图退回“公平的数字考核”——结果迅速跌入 \textbf{Reward Hacking（奖励劫持）}：数代码行就有人把一行拆成十行，数修 Bug 数就有人先埋雷再修。更棘手的是\emph{谁都没有弄虚作假}的高级版本：你花了半年悄悄修完老系统所有隐患，年底述职最大的成绩是“今年也没出事”；隔壁组另起炉灶重造了一套系统、开了隆重发布会、半夜触发 P0 事故后全组奋战到天亮救火成功，表扬信发了一遍又一遍。明年再有机会，谁还会去维护老系统？干脆造个新轮子“晋升走人”，给下一届留下两套系统！
+
+课堂顺势引用了 2022 年引起热议的\textbf{企业微信颁奖词}案例：为赶上内测，同事连续工作了二十多个小时；一名应届员工在群里发问“晚一天会怎样？”，负责人解释企业微信、腾讯会议、腾讯文档三方提前锁定了排期、后面还要赶年度发布会。主讲教师把镜头拉远，引用《汉书》里“\textbf{曲突徙薪}”的典故反问全班：救火被烧伤的成了座上宾，提前劝主人搬走柴火、改建烟囱的人却连酒席都没请上。如果今天真有一位工程师提前两周果断砍掉了两个次要需求，让三个团队按时交付、所有人都睡了个好觉，\textbf{请问你能从哪张考核表里找到他的名字？}
+
+\section{“终身仁慈独裁者”也能辞职：开源治理与学术门阀}
+
+或许有同学会心存幻想：“商业公司太污浊了，我以后只混开源社区、只去搞学术总行吧？”课堂用一连串真实历史告诉大家：\textbf{没有绩效表的地方，同样有政治——只是换了个更体面的名字，叫做“治理（Governance）”。}谁有权合并代码？发生分歧听谁拍板？裁判自己成了当事方怎么办？
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig31_oss_linux_python.png}
+\caption{开源社区也逃不掉政治：Linux 2.6.38（9,500+ 补丁中 Linus 亲挑 112 个）与 Python BDFL 卸任\vtag}
+\end{figure}
+\srcnote{01:15:15--01:15:30}
+
+先看 Linux 内核：即便强如拥有最终合并权的 Linus Torvalds，在进入 Linux 2.6.38 的 \textbf{9,500 多个}补丁里，他也只亲自挑选了 \textbf{112 个}——其余绝大部分都依赖各级子系统维护者组成的“信任链”。再看 Python：长期担任“终身仁慈独裁者”（BDFL）的 Guido van Rossum，在 2018 年海象运算符（\texttt{:=}，PEP 572）的激烈争论后宣布卸任，并且拒绝指定接班人。随后核心开发者依据 PEP 8100 投票选举五人指导委员会（Steering Council），结果 2019 年第一届选举得票第一（45 票）的，依然是 Guido van Rossum 本人！这耐人寻味地说明：\textbf{“大家愿意听他的”和“遇到争议永远由他一个人拍板”，在治理结构上完全是两回事。}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig32_oss_node_rust.png}
+\caption{分家与辞职：Node.js 从 0.12 跳至 4.0（合并 io.js），以及 Rust 版主组集体辞职的 PR \#671\vtag}
+\end{figure}
+\srcnote{01:18:30--01:18:45}
+
+类似的治理剧变在 Node.js 与 Rust 社区同样尖锐地爆发过：部分 Node.js 开发者因治理不满另起炉灶分叉出 io.js，后来双方想合并时，必须先敲定未来由 15 人组成技术指导委员会的决策流程；最终合并版本直接从 Node.js 0.12 跳到 \textbf{4.0}（因为出走的 io.js 当时已经发到第 3 版，版本号里永久刻下了分家的印记）。更难堪的是 2021 年的 Rust 社区：按照当时的制度，项目成员的纪律问题由版主组和核心组共同处理；可一旦\emph{核心组自己就是当事方}，该由谁来裁决？双方僵持了整整 8 个月，最终版主组提了一个全体辞职的合并请求（\texttt{rust-lang/team\#671}），且当天就被合并了——事后官方公告承认，社区确实没有针对这种情形的明确处理流程。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig33_nobel_bias.png}
+\caption{学术界的同行评审偏差（Huber 等人 2022）：同一篇论文，青年作者拒稿率 65\%、匿名 48\%、诺奖得主 23\%\vtag}
+\end{figure}
+\srcnote{01:19:15--01:19:30}
+
+把视线转回同学们准备保研、申博的学术圈，问题甚至更微妙。课堂展示了一项著名的同行评审对照实验（Huber et al., 2022）：把一位青年学者与一位诺贝尔奖得主合写的金融学论文送给不同审稿人，同一份文本仅改变署名呈现方式——\textbf{只显示青年作者时，65\% 的审稿人建议拒稿；完全匿名时，拒稿率降至 48\%；只显示诺奖得主时，拒稿率骤降至 23\%！}
+
+\begin{warningbox}{专业权威如何一步步扩张为“门阀”？}
+设想你做了一整学期实验，发现课题组最有名的一篇代表作可能错了。请问：全领域里谁最有能力判断你的发现对不对？同时你又最需要谁给你写推荐信、批实验经费？专业门槛越高，外人越难以独立核实，学生就越依赖师承。当同一个人既掌握专业裁决权、又握着你的评价与下一次机会时，从“\textbf{这个问题他懂得比我多}”滑向“\textbf{这个人我得罪不起}”，往往只有一步之遥。
+\end{warningbox}
+
+\begin{knowledgebox}{开源社区治理四案对照：没有绩效表，依然有规则与冲突}
+\begin{itemize}
+  \item \textbf{Linux 内核信任链}：2.6.38 版本的 9,500+ 补丁中 Linus 仅亲挑 112 个，依靠子系统维护者的分级委托维持吞吐；
+  \item \textbf{Python BDFL 卸任与选举}：2018 年海象运算符争论后 Guido 辞任不指定接班人，PEP 8100 五人指导委员会首届选举中他仍以 45 票位居第一；
+  \item \textbf{Node.js 与 io.js 合并}：先敲定 15 人技术指导委员会的治理协议再合并代码，版本号从 0.12 跳至 4.0，永久保留分叉历史；
+  \item \textbf{Rust 纪律裁决僵局}：当核心组自身成为当事方而缺少回避流程时，僵持 8 个月最终以版主组全体辞职（PR \#671 当日合并）收场。
+\end{itemize}
+\end{knowledgebox}
+
+\section{办公室政治里的签字权：从毕业论文抽检到 Atlassian 事故}
+
+回到大学校园里最真实的流程：本科生急着毕业，导师不可能把每个人的实验重做一遍，学校又必须对培养质量负责。于是系统引入了同行评审与抽检——按教育部本科毕业论文抽检办法，每篇被抽中的论文先送 \textbf{3 位}同行专家评审；2 位或 3 位评为不合格，直接认定为“存在问题的毕业论文”；恰好 1 位不合格，再追加送 \textbf{2 位}专家复评。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig34_new_office_politics.png}
+\caption{Agentic AI 时代的“新办公室政治”：流程先是免责机制（\emph{blame routing}），代价则是拖慢系统与催生 Reward Hacker\vtag}
+\end{figure}
+\srcnote{01:22:45--01:23:00}
+
+这背后的逻辑再清醒不过：几千篇论文装不进管理者的上下文窗口，\textbf{但“抽检合格率”装得进}。这套流程的真正首要功能并非保证论文绝不出错，而是在出事后留下一条完整的签名链——谁指导的、谁审的、谁签的字，学术上称为\textbf{责任归属路由（blame routing）}。站在每一个签字人的立场，按规定走完表单也是最稳妥的自我免责。于是荒诞的一幕反复重演：流程每多一道签字，学生多跑一趟；忙到最后，表格里漏掉一个签名人人都能一眼指出来，可论文表三里那个数到底能不能重跑出来，反倒没人关心了。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig35_atlassian_outage.png}
+\caption{“通过了 Code Review，然后删了 883 个站点”：2022 年 Atlassian 生产事故与只读试运行/最小权限方案\vtag}
+\end{figure}
+\srcnote{01:28:15--01:28:30}
+
+这种“签字流程很完善、真实数据却没人看”的代价，在工业界曾酿成震撼的真实事故。\textbf{2022 年 4 月，Atlassian} 计划替客户卸载一款旧应用：脚本经过了同行 Code Review，在测试环境跑过，还先在生产环境抽选了 \textbf{30 个站点}做灰度验证——应用顺利卸掉、站点完好无损。可切到下一批后，短短 \textbf{23 分钟}内，脚本竟然永久删掉了 \textbf{775 家客户的 883 个生产站点！}
+
+复盘揭开的根因令人毛骨悚然：
+\begin{enumerate}
+  \item 需求方团队递交的名单列的是“在哪些\textbf{站点}卸载”（站点 ID），执行方脚本期待的却是“卸载哪些\textbf{应用实例}”（应用 ID）；
+  \item 同一个底层删除 API \textbf{同时接受这两种 ID}——传应用 ID 就删应用，传站点 ID 就直接删掉整个站点；
+  \item Code Review 审查了脚本怎么调 API，测试环境里根本没有生产环境的真实 ID，而最初试水的 30 个站点恰巧用了更早拿到的一份干净清单，里面装的全是正确的应用 ID！
+\end{enumerate}
+
+此时如果还按老套路给流程加一道关——“再找一位副总裁签字审批！”——管用吗？课堂引用了 \textbf{DORA 软件交付研究}的长期结论：\textbf{没有证据表明，团队外部的审批越严格，变更失败率就越低。}相反，如果把审批表改成两种工程机制，结果就会截然不同：
+\begin{itemize}
+  \item \textbf{签字前提供真实输入的只读试运行（Dry-run Preview）}：只要在执行前打印一行汇总结果——\texttt{待删除对象：应用 0 个，站点 883 个}——哪怕是不懂技术细节的领导也能立刻叫停；
+  \item \textbf{最小权限接口与类型隔离（Least-Privilege API）}：既然任务叫“卸载应用”，为什么调用工具会拥有删除整个站点的权限？只给它一个专门卸载应用的接口，一旦传入站点 ID 直接报错拒绝。过去靠人签字赌责任的事，其实完全可以交由系统硬约束来保证。
+\end{itemize}
+
+\begin{practicebox}{防住下一个 Atlassian 事故的工程三道防线}
+面对任何不可逆的批量变更（无论是人类脚本还是 Agent 工具调用），请把保护落实到系统而非签字单上：\textbf{第一道（真实输入只读试运行）}，在目标数据上预览即将受影响的对象类型与精确数量（例如“应用 0 个，站点 883 个”），而非依赖过期测试集；\textbf{第二道（最小权限类型隔离 API）}，严禁同一个删除端点混收站点 ID 与应用 ID，确保越界对象在接口层直接报错；\textbf{第三道（批处理前全量预校验）}，在全部条目通过格式与归属校验之前，禁止对数据库提交哪怕前 30 条的任何修改。
+\end{practicebox}
+
+\section{恭喜，轮到你签字了：打破“零风险”幻想与 Agent 实操}
+
+课程最后几分钟把视线从组织与事故收回到每一位同学自己身上。主讲教师犀利地描绘了中国“做题家”极为擅长的一种自我免责机制——仿佛把整个人生用逻辑运算符 \texttt{\&\&} 串了起来：高考没考好，完蛋；读了文科没考研也没考公，完蛋；学了计算机没进大厂，完蛋；进了大厂没找到对象，还是完蛋……甚至在求职选择时，也在悄悄替自己设计免责条款：去了大厂被裁，爸妈感叹“今年大环境不好”；去了创业公司倒闭，爸妈就会说“早就跟你说过了！”。原来我们拼命追逐的“零风险”，有一大半其实是\textbf{“万一事情没成，也没有人能怪我当初选错了”}。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig36_zero_risk_and.png}
+\caption{中国做题家的“零风险”偏好：用 \texttt{\&\&} 串联人生节点与向外界转移失败责任的免责机制\vtag}
+\end{figure}
+\srcnote{01:28:30--01:28:45}
+
+然而，“只要把题目出清楚、把验收标准定好，我一定能做出来”这项曾经极度稀缺、足以让人安身立命的能力，如今 Agent 也来应聘同一个岗位了。从今往后，真正稀缺并决定一个人不可替代性的，变成了面对未知做判断、制定计划、把不同模块与任务交给合适的对象、以及\textbf{看见什么信号就果断叫停}。好消息是，今天一个人坐在电脑前带着多个 Agent 干活，就已拥有了低成本练习管理能力的绝佳沙盒。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig37_ai_breaks_zero_risk.png}
+\caption{AI 打破了做题家的“零风险”幻想：面向卸载应用任务的 Agent 实操与“关键生产力节点”\vtag}
+\end{figure}
+\srcnote{01:31:00--01:31:15}
+
+\begin{practicebox}{课后实验：用“第 31 行站点 ID”检验你的 Agent 与验证流水线}
+模拟一张客户站点与已装应用的测试表，让 Agent 编写一个批量卸载应用的脚本，然后按以下四步递进验收：
+\begin{enumerate}
+  \item 在待卸载的应用 ID 清单里偷偷混入一个\textbf{站点 ID}，观察 Agent 写的脚本能否识别并拒绝；
+  \item 把那个混入的站点 ID 刻意藏在\textbf{第 31 行}（绕开前 30 条抽样试水的盲区！），看脚本跑停在第 31 行时，前 30 行数据是否已经被不可逆地改动；
+  \item 追加一条原子性规约：\textbf{在整批清单全部校验通过之前，严禁修改数据库中的任何一条记录}——现在你就拥有了一个能清晰区分两种实现的验收测试；
+  \item 再往前推进一步，如果让第二个 Agent 独立验收，你应该把第一个 Agent 漂亮的“成功报告”直接转发给它，还是让它独立对照卸载前后的数据快照？想想第 7 节那道赛马公式：第一份理解错了任务时，第二个有多大把握独立纠偏？
+\end{enumerate}
+\end{practicebox}
+
+课程在最后用一张令人会心一笑的漫画收束全场，把所有关于官僚审批、指标错位与 Agent 自动化风险的讨论，凝练成了一则属于 AI 时代的“新办公室政治”寓言：任务简单到不能再简单——“把半年没用过的账号清理掉”。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig38_closing_comic.png}
+\caption{结尾漫画“恭喜，轮到你签字了”：只查网页登录而不查 API 调用，把老板自己的账号列进了待删名单\vtag}
+\end{figure}
+\srcnote{01:35:00--01:35:11}
+
+过去，你抱着厚厚一摞审批单敲开领导的门：“就差您签字了。”今天，满面笑容的 Agent 机器人把一份“待删用户名单”双手递到你的办公桌上，而你第一眼就看见了清单最显眼处被红圈标出的自己。“等等，怎么还有我？我每天都在调 API 啊！”——Agent 平静地回答：“\textbf{您确实已经半年没登录过网页了。}”
+
+\begin{importantbox}{全讲核心知识回顾：从代码到人类社会的技术—组织地图}
+\begin{itemize}
+  \item \textbf{审计不对称}：后训练与 \emph{test-time scaling} 使追溯性审计（如 Blacklight 筛查 500 篇论文）边际成本趋近于零，保留可复现实验链路成为刚需。
+  \item \textbf{指标与意图对齐}：把统计预测 \texttt{order.eta}（中位数）直接当作考核 \texttt{rider\_deadline} 会导致 50\% 订单机械超时；写 Spec 前必须先问“听谁的、谁来分”。
+  \item \textbf{组织与经济学边界}：科斯交易成本决定平台与小店边界；$n(n-1)/2$ 通信爆炸催生管理层级，但剪掉的 4,455 条边中可能藏着最关键的跨组对接。
+  \item \textbf{概率与协作}：双队赛马只有在独立补救条件概率 $q > 40\%$ 时才优于单队合做，否则只是在重复同一份错误依赖；多 Agent 并发同样如此。
+  \item \textbf{治理与签字权}：康威定律（及 $n-1$ 遍修正）、Reward Hacking、开源分叉与学术门阀说明权力结构永不缺席；相比堆叠免责签字（\emph{blame routing}），只读试运行、最小权限 API 与全量预校验才是防住下一个 Atlassian 事故的工程正解。
+\end{itemize}
+\end{importantbox}
+
+\end{document}

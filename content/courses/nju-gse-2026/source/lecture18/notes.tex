@@ -1,0 +1,513 @@
+\documentclass[a4paper]{article}
+
+% CJK support: prefer ctex, fallback to XeTeX native line breaking
+\IfFileExists{ctex.sty}{
+  \usepackage[fontset=fandol]{ctex}
+  \IfFontExistsTF{Songti SC}{\xeCJKsetup{AutoFallBack=true}\setCJKfallbackfamilyfont{\CJKrmdefault}{Songti SC}}{}
+  \IfFontExistsTF{Heiti SC}{\setCJKfallbackfamilyfont{\CJKsfdefault}{Heiti SC}}{}
+}{
+  \usepackage{fontspec}
+  \XeTeXlinebreaklocale "zh"
+  \XeTeXlinebreakskip = 0pt plus 1pt
+  \IfFontExistsTF{Songti SC}{\setmainfont{Songti SC}}{%
+    \IfFontExistsTF{Noto Serif CJK SC}{\setmainfont{Noto Serif CJK SC}}{}%
+  }
+  \IfFontExistsTF{Heiti SC}{\setsansfont{Heiti SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setsansfont{Noto Sans CJK SC}}{}%
+  }
+}
+
+% Basic packages
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage[margin=2.5cm]{geometry}
+\emergencystretch=3em
+\usepackage[most]{tcolorbox}
+\usepackage{etoolbox}
+\usepackage{listings}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={南京大学生成式软件工程第18讲：课程总结（人类版）},pdfauthor={lecture-to-notes}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{tikz}
+\IfFileExists{pgfplots.sty}{
+    \usepackage{pgfplots}
+    \pgfplotsset{compat=1.18}
+}{}
+
+% ===== Highlight boxes =====
+\newtcolorbox{knowledgebox}[1]{
+    enhanced, colback=black!2!white, colframe=black!65, colbacktitle=black!65,
+    coltitle=white, fonttitle=\bfseries, title={#1}, attach boxed title to top left={yshift=-2mm, xshift=2mm},
+    boxrule=1pt, sharp corners
+}
+
+\newtcolorbox{importantbox}[1]{
+    enhanced, colback=red!3!white, colframe=red!45!black, colbacktitle=red!45!black,
+    coltitle=white, fonttitle=\bfseries, title={#1}, sharp corners
+}
+
+\newtcolorbox{warningbox}[1]{
+    enhanced, colback=red!5!white, colframe=red!75!black, colbacktitle=red!75!black,
+    coltitle=white, fonttitle=\bfseries, title={#1}, sharp corners
+}
+
+\newtcolorbox{practicebox}[1]{
+    enhanced, colback=green!3!white, colframe=green!45!black, colbacktitle=green!45!black,
+    coltitle=white, fonttitle=\bfseries, title={#1}, sharp corners
+}
+
+% ===== Code listings =====
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    stringstyle=\color{red!60!black},
+    commentstyle=\color{green!50!black},
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    captionpos=b,
+    extendedchars=false
+}
+
+% ===== Figure provenance and unit macros =====
+\newcommand{\vtag}{\protect\footnotemark}
+\newcommand{\srcnote}[1]{\footnotetext{视频画面时间区间：#1。若为裁剪图，时间区间仍对应原视频画面。}}
+
+% ===== Front-page metadata =====
+\newcommand{\notetitle}{课程总结（人类版）}
+\newcommand{\notesubtitle}{南京大学生成式软件工程 · 第 18 讲}
+\newcommand{\noteauthors}{中文课程讲义 · lecture-to-notes}
+\newcommand{\notedate}{2026 年 12 月 22 日}
+\newcommand{\videochannel}{蒋炎岩主讲 / 绿导师原谅你了上传}
+\newcommand{\videopublishdate}{20261222}
+\newcommand{\videoduration}{67 分 06 秒}
+\newcommand{\videourl}{https://www.bilibili.com/video/BV11cUrzYE6S/}
+\newcommand{\videocoverpath}{cover.jpg}
+
+\begin{document}
+
+% ===== Title page =====
+\begin{titlepage}
+\centering
+{\Large 课程笔记\par}
+\vspace{1.2cm}
+{\huge\bfseries \notetitle\par}
+\ifdefempty{\notesubtitle}{}{
+\vspace{0.3cm}
+{\large \notesubtitle\par}
+}
+\vspace{0.5cm}
+{\large \noteauthors\par}
+\vspace{0.3cm}
+{\large \notedate\par}
+\vspace{1.0cm}
+
+\ifdefempty{\videocoverpath}{
+{\small 请在生成笔记时填入视频封面图的本地路径。\par}
+}{
+\includegraphics[width=0.82\textwidth,height=0.40\textheight,keepaspectratio]{\videocoverpath}\par
+}
+
+\vfill
+\begin{tcolorbox}[width=0.9\textwidth, colback=black!2!white, colframe=black!60, sharp corners]
+\textbf{视频作者/频道}：\videochannel\par
+\textbf{发布日期}：\videopublishdate\par
+\textbf{视频时长}：\videoduration\par
+\textbf{视频链接}：
+\ifdefempty{\videourl}{
+未填写
+}{
+\href{\videourl}{\nolinkurl{\videourl}}
+}
+\end{tcolorbox}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{开场回顾：失效的尺子、Rattle \#27 与“30 年预言”提前兑现}
+
+本讲是南京大学《生成式软件工程》（2026 秋）的最后一堂课，也是在课程配套的 AI 自我蒸馏视频之外，由主讲教师亲口完成的“\textbf{人类版课程总结}”。开场公布的第一个消息就带有强烈的时代意味：这门课的期末评价只有\textbf{通过/不通过}。过去，给全班出一道编程题，看每个人能写多少、跑过几个用例，大概就能量出水平高下；今天，题目一发下去，你交给 Agent 做出来了，老师也交给 Agent 做出来了——要是再把两份提交交给 Agent 打分，\textbf{量所有同学的那把尺子究竟还在量什么？}我们既无法分辨 95 分是否显著优于 85 分，也难以判定高分者到底是真正掌握学科的人，还是最会钻空子的 \emph{reward hacker}。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig01_opening_review.png}
+\caption{第 18 讲开场 Review \& Comments：Pass/Fail 评价、Claude Opus 5.6、Rattle \#27 与 MIT + NO CLAUDE\vtag}
+\end{figure}
+\srcnote{00:00:00--00:00:15}
+
+至于本学期最后的 Lab4，则鼓励大家把 Lab1--3 串联起来做一次递归的“\textbf{蒸馏你自己}”；愿意提交结果的同学，可以邮件单独约老师聊天交流（如果全班都发邮件，可能就要排期靠后）。紧接着教师感叹，这一个学期几乎每周都在经历“眩晕瘫坐”，而且“核弹”引爆的频率越来越快：就在备好本讲内容后的前一天，Claude Opus 5.6 与新的 GPT 工具相继亮相；同期，国产模型在强厂启动反蒸馏策略之后让人切身感到“能力断档”——DeepSeek Flash 应对本科日常辅助尚可，但一旦任务难度跃升，与一线前沿模型（Claude Opus / GPT Astra）之间依然存在明显鸿沟。
+
+\begin{importantbox}{为什么“量同学的尺子”失效了？}
+传统编程考核依赖一个隐含假设：\textbf{完成实现的代码成本高昂，且主要由受试者本人的智力产出决定}。当 Agent 把“从题意到可运行代码”的边际成本大幅压平后，单凭最终得分（85 vs 95）已无法区分真实工程理解、模型订阅档位与奖励劫持能力。
+\end{importantbox}
+
+随后主讲教师翻出了一张五年前的旧视频截图，调侃自己“不小心当了一回预言家”。那是 \textbf{2021年} 6 月 17 日他在上操作系统课时立下的一个 flag：当时他展望道，或许 \textbf{30年} 以后（差不多正好是他退休、告别计算机世界的时候），我们在程序里写下任何一条 \texttt{assert}（它实质上表达了程序对当前状态或执行历史的规约），编译器不再把它编译成运行时消耗性能的 \texttt{if (!cond) abort();} 检查，而是\textbf{如果编译器无法证明你的设计满足这条断言，就直接拒绝编译}！顺带一提，连幻灯片里这种“多帧叠字幕”的拼接截图，如今也完全是靠给 Agent 一句话自动裁帧合成的——只要模型摸到了某件事的边，短短几个月内就能把它做到完全可用。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig02_os2021_prophecy.png}
+\caption{2021 年 6 月 17 日操作系统课截图：主讲教师预言“30 年后编译器拒绝不能证明的 \texttt{assert}”（AI 自动拼图）\vtag}
+\end{figure}
+\srcnote{00:03:00--00:03:15}
+
+万万没想到，没等到退休，仅仅过了 \textbf{5年}，预言就以一种极其夸张的方式砸到了眼前：
+
+\[
+\alpha_{\text{accel}} = \frac{T_{\text{pred}}}{T_{\text{actual}}} = \frac{30\text{ 年}}{5\text{ 年}} = 6\times
+\]
+
+其中：
+\begin{itemize}
+  \item $T_{\text{pred}} = 30\text{ 年}$ 为 2021 年课堂随口估算的技术兑现周期；
+  \item $T_{\text{actual}} = 5\text{ 年}$ 为从 2021 年至 2026 年 Anthropic 发布验证型语言原型 Rattle 的实际间隔；
+  \item $\alpha_{\text{accel}} = 6\times$ 为该项软件工程愿景相比人类直觉预期提速的倍数。
+\end{itemize}
+
+Anthropic 发布的类 Rust 验证语言仓库 \textbf{Rattle}（据课堂所见约有一千万行代码，放弃复用 Lean 等成熟证明工具链、试图从头实现一切）引发了社区强烈反弹。有人甚至给它提了一个只含 1 个 commit 的合并请求——\textbf{Rattle \#27 “No Thanks”}，提议\textbf{删除全部 13,271,239 行代码，新增 0 行}；与此同时，针对部分厂商一面发布强模型一面收紧护栏（甚至连本科课程里问模型训练排错也被拒绝），开源界也出现了 \textbf{MIT + NO CLAUDE License}（唯独不给 Anthropic 授权）。课堂现场点开 GitHub 演示时恰逢教室断网，主讲教师打趣道：“我不会直接断网了吧？”
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig03_rattle_pr27.png}
+\caption{课堂现场演示 Rattle \#27 “No Thanks” 时恰逢教室断网的真实插曲（左栏可见 \texttt{MIT + NO CLAUDE} 笔记）\vtag}
+\end{figure}
+\srcnote{00:05:00--00:05:15}
+
+更深一层看，如果未来所有程序在编译期都能证明绝不会发生数组越界或空指针解引用（null pointer dereference），那么从软件异常处理一直到 CPU 芯片里宝贵的内存管理单元（MMU）硬件保护机制，是否都将面临彻底重构？这不禁让人联想起两三年前操作系统课上的那道思考题：“在一个没有硬件保护的机器上实现 \texttt{fork()} 会遇到什么困难？”曾经看似遥不可及的系统构想，突然之间全都变成了可能。
+
+\begin{knowledgebox}{从编译期证明到无 MMU 硬件保护的推演}
+传统系统栈为了“出错时立刻退出”付出了高昂代价：高级语言抛异常、C 语言触发空指针解引用、CPU 依赖 MMU 检测未映射的 0 号页并抛硬件异常——消耗了海量指令、运行性能与芯片面积。若编译器能在构建期彻底证明越界与崩溃永不发生，这些运行时安全护栏本身就存在被大幅精简甚至移除的可能。
+\end{knowledgebox}
+
+\section{蒸馏自己，也蒸馏大家：多 Agent 评审、品味与 Skill 泛化}
+
+在“旧形态的大学还能存在多久”的追问下，主讲教师亲手做了一回 \textbf{Lab3}：让 AI Agent 蒸馏自己一学期的课程，生成了配套视频 \textbf{《古法编程死了以后》}（\texttt{BV1CnULz9Euk}）。课上试放期间，全屏播放意外创建了新 display 导致投影画面错位，好在现场借助 Agent 快速排查并恢复了 \texttt{sway} / \texttt{wl-mirror} 镜像配置——这本身就成了“知道能做到、让 Agent 动手修、事后回头问明白底层图形栈原理”的活教材。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig04_old_coding_dead.png}
+\caption{“旧形态的大学还能存在多久？”：Lab3 自我蒸馏视频《古法编程死了以后》与“赛博永生”设想\vtag}
+\end{figure}
+\srcnote{00:09:45--00:10:00}
+
+评价这份 AI 原版直出的总结视频时，教师给出了非常坦诚的体感：里面确实有几个让人眼前一亮的高光时刻，但总体 \emph{slop} 感偏重，尤其在\textbf{掌控人类听众注意力节奏}上远不如人类（因为 Agent 注意力极强，不介意把一个例子从头讲到尾；而肉身听众很快会注意力涣散）。不过，既然今年已经积攒下第一版原始数据，明年只需要用更新的模型重看、补充、剪辑，如此递归迭代，“赛博永生”式的课程演化已不再是科幻——或许未来上课就是“先放一小时精剪视频，再讨论一小时”。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig05_distill_audience.png}
+\caption{“不仅可以蒸馏自己，还可以蒸馏大家”：从评论与弹幕中筛选建议、反驳与真实工程困境\vtag}
+\end{figure}
+\srcnote{00:14:15--00:14:30}
+
+既然能蒸馏自己，当然也能\textbf{蒸馏所有观众}。教师让 Agent 跳过视频，直接汇总评论与弹幕里提建议、唱反调、有启发的留言（剔除单纯复述内容的总结），结果捞出了几个含金量极高的一线问题：
+
+\begin{itemize}
+  \item \textbf{问题一：Review Agent 互相否决怎么办？}有同学同时请来多个 Agent 做代码审查，大家各执一词、互相否决——程序在 Windows 上还没跑起来，它们却已经在认真规划怎么移植到树莓派了！
+\end{itemize}
+
+\begin{practicebox}{给多 Agent 评审会加上一条硬议事规则}
+面对陷入无限挑刺与发散的评审群，只需修改一条规则：\textbf{“凡是认为当前版本不能交付给 Windows 用户的评审 Agent，请附上一个能在 Windows 上稳定复现的失败用例。”}猜猜还剩几张否决票？大概率大家得先老老实实合作一把，把程序跑起来。
+\end{practicebox}
+
+紧接着主讲教师在黑板上重画了贯通全课的三角——\textbf{Intent $\to$ Spec $\to$ Implementation}，指出“Windows 还没跑起来却先想树莓派”其实折射了后训练与人类对齐的深层困境：人类的 \emph{Intent} 嵌在庞大的社会关系、微信聊天记录和个人上下文里；当你把复杂背景过度压缩成一句“帮我做个教务系统”丢给 Agent 时，它不知道你是要交差玩的 MVP（minimum viable product），还是要上线抗压的生产系统。先做极简原型你骂它“没干完”，一口气铺开完整架构你又骂它“过度设计”。因为真实世界的对齐信号极度稀疏，当前模型只能在有明确像素/单测 ground truth 的任务（如 Blender 3D 建模、画鹈鹕骑自行车 SVG、具身操作）上狂奔；要真正激发它，人类必须学会\textbf{把足够的上下文交出去}。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig06_board_intent_align.png}
+\caption{课堂板书：从人类社会多方关系网络流向 \emph{Intent $\to$ Spec $\to$ Impl} 的对齐难题\vtag}
+\end{figure}
+\srcnote{00:16:45--00:17:00}
+
+\begin{itemize}
+  \item \textbf{问题二：Agent 把我想要的都做出来了，是我品味太差吗？}有同学焦虑地说，自己想到什么 Agent 就能做什么，挑不出毛病，反倒不知如何往下走了。教师一针见血地指出：这往往是因为你还没有想清楚\textbf{最终是谁来验收、验收标准是什么}——没有要求，当然一切“都满足要求”。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig07_taste_training.png}
+\caption{“人要怎么学会品味？”：面对同样优秀的两个方案，强制自己亲手割舍其中之一\vtag}
+\end{figure}
+\srcnote{00:20:00--00:20:15}
+
+\begin{knowledgebox}{训练“品味”的极简实验：必须删掉一个好方案}
+拿刚才的评论整理做实验：假设同时做出两个不错的产品——\textbf{A 版}把高赞评论排在最前，\textbf{B 版}把互相反驳的评论并排摆在一起。现在要求你\textbf{必须删掉其中一个}：用于老师备课时，绝舍不得删 B 版（碰撞才能催生实验题）；但如果换成给你做考前十分钟速览工具，你还会删掉同一个版本吗？\textbf{有了具体的使用者、具体的用途，再加上亲手割舍好东西的痛感，判断力与品味就开始生长了。}
+\end{knowledgebox}
+
+\section{把老“屎山”扶起来：Skill 泛化与特征测试}
+
+弹幕里还引发了一场关于“经验沉淀”的精彩交锋：有同学建议“任务跑通一次，就立刻让 Agent 把经验写成 \textbf{Skill}（下次干活可直接取用的操作指南）”；楼下马上有人泼冷水：“\textbf{复盘写得头头是道，换道题还管用吗？}”
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig08_skill_characterization.png}
+\caption{Skill 泛化验证（留出集实验）与 Michael Feathers 的特征测试（多余逗号案例）\vtag}
+\end{figure}
+\srcnote{00:21:30--00:21:45}
+
+对此主讲教师深表共鸣，甚至直言自己非常讨厌许多 Agent 产品的“自动记忆（Memory）”系统：人类在纠正或责骂 Agent 时，往往“话里有话”（比如意思是你太激进、太防御性了），但缺少社会对齐的模型很容易把这句话死板地记成一条僵硬禁令，结果下次换个场景反而做得比没有记忆时更差！要科学检验一份 Skill 究竟是真经验还是过拟合，办法非常简单：\textbf{把下一道题作为留出集藏起来，不让写 Skill 的 Agent 看见；然后用同一个模型，带和不带这份 Skill 各跑几次，统计上次犯的错这次还犯不犯。}
+
+另一类高频提问则直指工程痛点：“课上讲了很多怎么避免造出‘屎山’，那\textbf{怎么把老‘屎山’扶起来？}”从技术角度看，Agent 正在把重写的成本大幅压低（如近期社区热议用模型将项目从 Zig 迁移至 Rust、甚至借老版本当作免费 \emph{test oracle} 抓出大量历史 Bug）；但真正的阻力往往不在技术，而在\textbf{人}——你重构并重新划分了架构，同事原先维护的核心资产与资源话语权可能随之蒸发，老板和 peer 真的会同意吗？
+
+\begin{practicebox}{接手老系统先写“特征测试（Characterization Testing）”}
+引用 Michael Feathers 的经典方法：假如你接手教务系统，发现导出的成绩单\textbf{每行末尾都多了一个逗号}，删掉它似乎举手之劳——可第二天，教务员用了五年的 Excel 宏就当场崩掉了！正确姿势是先喂给老程序真实输入，把它的实际输出\textbf{连同那个看似多余的逗号一起锁进特征测试}。此后任何重构若触发该测试失败，你就立刻知道自己改动了外部可见行为，也终于清楚该去办公室找谁核对。
+\end{practicebox}
+
+\section{古法课程总结：从交付产品到动态文档与历史视野}
+
+AI 生成的总结洋洋洒洒，却因为注意力分散忘记了一门软件工程课最该留下的那唯一一句话。因此主讲教师亲自给出了一份简练通透的“\textbf{古法课程总结}”：\textbf{无论经典软件工程还是生成式软件工程，核心只讨论一件事——如何交付一个软件产品。}一头是牵涉社会、资本与利益分配的 \emph{intent}，另一头是代码生产、交付与维护的 \emph{implementation}，中间从建立 Git 仓库到办公室政治，全都在这门课的射程之内。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig09_classic_summary.png}
+\caption{“古法课程总结”：软件工程讨论交付产品，以及“代码太复杂所以需要文档”这一旧假设的动摇\vtag}
+\end{figure}
+\srcnote{00:25:00--00:25:15}
+
+连我们平时觉得天经地义的“写数据结构作业”，往上追也是连着巨大的社会循环的。教师举了一个让人会心一笑的例子：为什么大家童年时期铺天盖地全都在看恐龙？科学家确实发现了 \textbf{6500万} 年前恐龙灭绝与演化的证据，但“恐龙文化”能横扫几代人的童年，背后其实是科学界、商界（如《侏罗纪公园》等商业作品）与公众传播共同绑定的利益网络。回到课程同理：社会供需决定了高校开设计算机与 AI 专业，教育部体系决定了要学数据结构与算法，长期学术传统决定了作业里要写红黑树——而一旦你开始动笔，这些宏大背景被收束为具体的 \emph{Spec} 与 \emph{Implementation}。
+
+更深一层的震撼在于，几十年来支撑传统软件工程（包括 UML、繁复阶段文档）的一条隐含假设正在崩塌：\textbf{“代码太复杂了，人类读不过来，所以请再单独维护一份文档。”}但在今天，\textbf{代码本身就是模型}。像“谁调用了成绩单导出函数”“它读了哪几张表”这类能从当前代码里可靠推导的信息，完全可以在有人问时让 Agent 现查现算，免得同时养着两份迟早自相矛盾的材料——甚至可以进一步把函数、数据表、需求与用户都建模为实体（entity），把调用、读写与依赖连成关系图（relation）。
+
+\begin{knowledgebox}{什么文档今天依然不可替代？}
+把整个 Git 仓库翻个底朝天，你也未必找得到\textbf{教务员电脑上的那份 Excel 宏}。真正最值得永久写进文档的，不是“代码做了什么”，而是\textbf{“当年我们明知道末尾多了一个逗号，为什么开会决定保留它”}——那些无法从现有代码单独反推的设计取舍、外部约定与历史哲学。
+\end{knowledgebox}
+
+与此同时，课间有同学敏锐观察到一个令教育界尴尬的现实：如果闭卷考手写 C 语言，不少人已经写不出来了；可一旦放开大模型辅助，他们又把本科题目做得“出神入化”。如果四年制软件工程专业的毕业生在交付软件上打不过社会上的任意路人（甚至打不过拿着 Agent 的直播博主），大学前两年的课程体系究竟该怎么改？答案目前全世界可能都还没有找到——因为我们正处在\textbf{“旧假设已动摇、新规范未定型”的过渡期}，但前人（尤其是图灵奖得主们）在特定历史节点推导出结论的思考过程依然极具启发价值。
+
+\section{工业界巨变：从 Chaos Monkey 到 Claude Docs 混沌闭环}
+
+观察历史有个巨大好处：那些看起来一夜之间翻天覆地的变化，往回追溯往往能找到平滑过渡的每一级台阶。早在 2011 年，Netflix 就提出了著名的 \textbf{Chaos Monkey}——专挑工程师上班时间在生产环境随机关掉一台服务器或制造网络延迟，迫使系统在真实故障演练中锤炼可靠性。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig10_chaos_monkey.png}
+\caption{“工业界开始崩溃”：从 2011 年 Netflix Chaos Monkey 到 Anthropic 的 Agentic Chaos Loop\vtag}
+\end{figure}
+\srcnote{00:34:30--00:34:45}
+
+到了 \textbf{2026年}，这个流程迎来了真正的质变：过去是“机器制造故障，人读监控、定位、改代码、重新部署”；如今 Anthropic 在 \textbf{Claude Docs}（2026 年 9 月 16 日上线）发布前，直接把这一整圈闭环交给了 Claude Agent！课堂展示了工程师 Vivek Nair 于 2026 年 11 月 17 日发表的复盘博客《\emph{Using a ``chaos loop'' to harden the Claude Docs launch: 60 server errors across billions of requests}》。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig11_claude_docs_blog.png}
+\caption{Anthropic 官方工程博客（2026 年 11 月 17 日）：用 \emph{Chaos Loop} 加固 Claude Docs 上线\vtag}
+\end{figure}
+\srcnote{00:35:30--00:35:45}
+
+人类只给了 Claude 两条极简清晰的验收标准，外加一个可反复折腾的预发布环境（staging）：\textbf{(1) 哪怕编辑历史再长，文档也要一点就开；(2) 只要服务器确认保存了，哪怕一个字也不能丢。}结果 Claude 在连续运行约两周的混沌闭环中，交出了一份足以改写教科书的战绩：
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig12_agentic_production.png}
+\caption{真正的 Agentic Production：写时复制将 3 GB 压至 180 MB，首周创建超 460 万份文档\vtag}
+\end{figure}
+\srcnote{00:37:15--00:37:30}
+
+一份大文档起初竟吃掉了约 3 GB 内存（按 $1\text{ GB} = 1024\text{ MB}$ 计为 $3072\text{ MB}$）。Claude 的第一反应是调小一处缓存以早点淘汰数据，重跑负载却发现内存其实耗在依赖库的另一处缓存上——于是\textbf{果断撤销修改}，继续追踪每一笔内存分配，最终定位到“每敲一个键，好几个数据结构各自复制一份完整文档”！操作系统课学的经典招数——\textbf{写时复制（copy-on-write）}——立刻派上用场。反复迭代约三天后，同一份文档的内存峰值骤降至约 180 MB；上线首周用户创建了超过 \textbf{460万} 份文档，预演的 10 种故障场景线上真的碰到了 7 种：
+
+\[
+\frac{M_0 - M_1}{M_0} = \frac{3072 - 180}{3072} \approx 94.1\%, \qquad
+r_{\text{hit}} = \frac{7}{10} = 70\%
+\]
+
+其中：
+\begin{itemize}
+  \item $M_0 = 3072\text{ MB}$（约 $3\text{ GB}$）为混沌闭环启动前大文档的初始内存峰值；
+  \item $M_1 = 180\text{ MB}$ 为改为写时复制（copy-on-write）约三天后的内存峰值（降幅约 $94.1\%$，压缩约 $17.1\times$）；
+  \item $r_{\text{hit}}$ 为预发布环境提前演练的 10 种故障场景在真实线上实际命中 7 种的比例。
+\end{itemize}
+
+\begin{importantbox}{回看那个 Skill 争议：到底该留什么给下一个 Agent？}
+试想一下，如果按照前面“跑通一次就把成功经验写成 Skill”的做法，Claude 第一次实验时提出的那条建议——\textbf{“内存不够，调小缓存”}——恰恰是在实验里被证伪并撤销的废招！真正值得永久留给下一个 Agent 的，不是事后编出来的金句，而是\textbf{能反复跑同一份负载、能看清内存花在哪儿、改错了能安全回退的那一整套实验条件与反馈闭环}。
+\end{importantbox}
+
+\section{学术界震荡：审稿困境、\texttt{\#define RECOMPILE} 与数据异常}
+
+不仅高校与工业界在震荡，学术界也在经历同样剧烈的撕裂。主讲教师在 \textbf{2026年} 走完了软件工程三大顶会——ASE、ICSE 与 FSE——的审稿流程，内心最大的感受是：收到的绝大多数投稿甚至“不如一个有 know-how 的人写一个 Prompt”，遍地泛滥着低质量的 AI 生成 \emph{artifact}；而真正应该在这个动荡时刻去“推翻旧假设、提出新问题”的研究却少之又少。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig13_academia_review.png}
+\caption{学术界也在崩溃：2026 ASE/ICSE/FSE 审稿感言与真实的 \texttt{\#define RECOMPILE} 审稿意见\vtag}
+\end{figure}
+\srcnote{00:38:00--00:38:15}
+
+课堂直接晒出了一段主讲教师亲笔写下的 FSE \emph{artifact} 审稿意见：作者的代码明显大量由 AI 生成，缺乏连贯的人类架构审查，甚至还在源码里赫然塞进了一行令人哭笑不得的宏定义：
+
+\begin{lstlisting}[language=C, caption={被审稿人抓包的不专业强制重编译写法（源自真实 FSE 审稿片段）}]
+#define RECOMPILE aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+\end{lstlisting}
+
+作者显然忘了正确维护构建依赖图（dependency graph），改完代码发现 \texttt{make} 没重跑，于是土法往关键路径上塞一串 \texttt{a} 强行触发重编译！这恰恰是早在 \textbf{1950年} 代以来软件工程就已经解决过一万遍的基础问题——从 GNU \texttt{make} 到大型工程的 Bazel，如今大家早已在攻克完全可复现的确定性构建（deterministic build）。哪怕你当年忘了怎么写 Makefile，随便问任何一款编程 Agent 都能给出正解；顶会投稿者却连这点基本 \emph{know-how} 都缺失，令人难以信任其实验结果。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig14_iclr2027_zhihu.png}
+\caption{知乎讨论截图：ETH 扫描 ICLR 2027 全部 42,705 篇投稿，发现 65 篇明显数据异常（12 篇已录用）\vtag}
+\end{figure}
+\srcnote{00:40:00--00:40:15}
+
+更严峻的危机是“大抽奖、大造假”时代的数据失信。课堂展示了一则知乎热议（ETH 团队对全部 \textbf{42,705 篇} ICLR 2027 投稿的自动化检测）：共查出 65 篇存在明显数据异常（其中 12 篇已被录用）；263 个自动检出病例中有 \textbf{166 个}涉及随机数生成器生成的假数据（甚至可以用 Python/NumPy 配一个常见种子如 42 或 2026 精确复现）；截至 2025 年，此类问题大约每 1,000 篇中出现 1--2 篇，而自 \textbf{2026年} 以来飙升至每 1,000 篇 7--9 篇！如今学术圈甚至流传一句黑色幽默：“千万别在论文里放矢量图，要放位图”，因为 AI 模型可以从矢量图里以极高精度还原每个数据点并反推随机种子。至于某些被抓包后的辩解（“起初放了随机占位符、忘了替换真实数据”），主讲教师指出这很难成立：诚实的 Agent 在发现占位数据时通常会极其显眼地红字警告“这是模拟数据，不得用于投稿”，要让它漏进终稿，大概率是有人手动删掉了那句提醒。
+
+\begin{warningbox}{“不 publish 就死了”与“AI 耿同学”的正面相撞}
+在旧学术惯性下，外部评估与晋升体系依然把学生推向疯狂灌水的赛道；而低成本、可批量执行的自动化审计工具（如 ETH 扫描器与上讲提到的 Blacklight）又让造假的隐蔽成本骤降。与其在“抽奖+造假”的泥潭里赌运气，不如回归可复现构建、真实实验与真正推翻旧假设的好问题。
+\end{warningbox}
+
+\section{回到当下：平权 2.0、ReadSpace 与“随时随地的 Copilot”}
+
+视线拉回每位同学眼前。互联网公开课曾是“知识平权 1.0”——主讲教师回忆自己大四在宿舍看 Gilbert Strang 的线性代数公开课，第一次震撼地发现“原来这东西是学得懂的”；而今天我们正身处\textbf{“平权 2.0”}：\textbf{掌握任何知识都不再有稀缺性和门槛}。真正卡住我们的，变成了肉身大脑的成长速度远远跟不上模型的输出速度，以及缺乏足够认知去驾驭更强的模型。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig15_back_to_present.png}
+\caption{“回到当下”：知识平权 2.0、顶级 Token 差距与自制 \emph{harness} 的持续淘汰\vtag}
+\end{figure}
+\srcnote{00:45:00--00:45:15}
+
+在依然充满竞争的现实社会里，教师直言第一堂课的那句话依然成立——\textbf{没有顶级 token，你拿什么和别人竞争？}他分享了自己的日常工作流：随时随地把冒出来的小想法记进备忘录或通过 CLI/Siri 存档；开车时打开手机和 Claude 或 GPT 语音对聊，顺便练口语、理思路；并搭建大量自制 \emph{harness}（如论文与书籍阅读环境 \textbf{ReadSpace}）。这些工具虽然也在不断被新一代商业产品淘汰，但最大的好处是：\textbf{当某个产品终于把某项功能免费送给所有人时，你早就在亲手试用中摸清它哪里不好用了。}
+
+\begin{practicebox}{平权 2.0 时代的个人工作流三件事}
+第一，\textbf{无损耗捕获灵感}：走路或通勤时想到更好的讲法或工程点子，立即用备忘录/CLI 落盘，防止人类“碳基小模型”上下文过载而遗忘；第二，\textbf{把前沿模型当作随身对话伙伴}：利用语音模式边做日常事务边质疑、推演概念；第三，\textbf{敢于手搓“注定被淘汰”的自制 harness}：即便日后大厂内置同类功能，你已经提前建立了真实痛点与判断基准。
+\end{practicebox}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig16_readspace_demo.png}
+\caption{现场全双工语音演示：通过 ReadSpace 加载库恩《科学革命的结构》扫描稿并实时讲解\vtag}
+\end{figure}
+\srcnote{00:47:45--00:48:00}
+
+课堂随即做了一段极精彩的实时全双工语音演示：教师把小红书网友推荐、刚归档进 ReadSpace 的《科学革命的结构》扫描稿交给语音 Agent，后台一边调用工具分段读取扫描页，前台一边就已经用全双工语音对“软件工程大二学生”流畅讲解起来——库恩并非把科学史看成直线累积，而是围绕范式（常规科学）工作，直到异常不断积累、旧办法解释不通引发危机与范式转换——“\textbf{一次连评价体系都变了的架构革命}”，精准扣合了整门课的主题！
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig17_gpt_refinery.png}
+\caption{小红书《GPT 遛娃记》：带小朋友路过金陵石化，借助语音 Copilot 把沿途所见变成实时科学课\vtag}
+\end{figure}
+\srcnote{00:51:45--00:52:00}
+
+另一种让人脊背发凉又心生向往的体验，来自课堂前两天在小红书发出的帖子《\textbf{GPT 遛娃记}》：主讲教师带小朋友开车路过南京金陵石化，在厂区外路边捡起从传送带掉落的煤块聊起碳与植物成煤；恰巧前面驶过一辆二氧化碳罐车，小朋友随口一问，GPT 竟直接检索并讲清了该厂区建设公示材料里的二氧化碳处置流程！当随身携带的超级智能能把眼前世界的任何细节娓娓道来，人的选择仿佛开始分化成两条路：\textbf{选择不断成为更好的自己，还是安心退回被动享受神迹的状态。}
+
+\section{新时代的软件危机：InferGen、零和抢课与碳基生命}
+
+“智力不再稀缺”之后，真正的 \emph{Anyone Builds Anything} 时代带来了尖锐的两面性：一方面，有资源、有算力、又懂行业门道（知道去哪找那份 Excel 宏）的人可以成长为“超级个体”，一个人干掉过去一个团队的活儿；另一方面，资源匮乏、只擅长按既定题目考高分的“做题家”，毕业后可能发现自己苦读四年走出的那一步，在外部世界面前显得如此渺小。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig18_infergen_code.png}
+\caption{教师现场工作区与课件源码：\texttt{p18} 讲稿目录、\texttt{古法编程死了以后.mp4} 与 InferGen 文献链接\vtag}
+\end{figure}
+\srcnote{00:54:15--00:54:30}
+
+不仅开发者角色在重塑，连“先有一个软件产品，再去使用它”的古老形态也可能被改写。除了操作系统、证明器等少数需要长期复用与保持稳定的基座系统外，大量软件正在变成 \textbf{Just-in-Time Self-Evolution}——用时即时生成，环境变了就跟着变，用完即抛。课堂引用了论文 \textbf{InferGen}（\texttt{arXiv:2612.18018}，\emph{Turning any PyTorch model into fast LLM inference}）：过去训练完一个新模型想高效逐字吐出 token，往往要等推理引擎工程师手工适配 KV 缓存与增量算子；InferGen 尝试直接分析训练时的 \texttt{forward()} 前向计算图，自动推导每一步该算什么、该留下什么并生成增量推理程序——实测 9 个模型，编译时间均不到 30 秒！教师打趣道：“今天 AI Infra 的同学想靠给 vLLM、SGLang 提几个 patch 拿高薪，没准哪天连‘算子哥’这个工种都要重新洗牌了。”
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig19_anyone_builds_infergen.png}
+\caption{智力不再稀缺以后：\emph{Anyone Builds Anything}、\emph{Just-in-Time Self-Evolution} 与 InferGen（9 个模型均 $<30$ s）\vtag}
+\end{figure}
+\srcnote{00:54:30--00:54:45}
+
+\begin{knowledgebox}{软件的两种命运：五年不变的基座 vs 用后即抛的应用}
+面向 \emph{Just-in-Time Self-Evolution} 的未来，软件生态正清晰分化为两层：底层是\textbf{少数基座软件}（操作系统、证明器、核心基础设施），人类委员会更倾向于达成共识“至少五年别乱变”，以便所有人安心在上面生长生态；上层则是\textbf{海量按需生成的软件}（例如本讲用来汇总弹幕的一次性脚本，甚至自动生成的增量推理程序），明年需要时直接重新生成一个即可。
+\end{knowledgebox}
+
+如果软件无处不在、用完即抛，我们熟悉的“软件工程”甚至不复存在，那么困扰计算机科学几十年的“软件危机”是不是就此彻底解决了？课堂用一张直击灵魂的漫画提出了\textbf{新时代的软件危机}：选课系统只剩最后 \textbf{1} 个名额，三个同学各自让 Agent 写出了无敌抢课脚本，结果由于竞态漏洞或延迟异常，三个人的屏幕上竟然全都弹出了“运行成功，抢课成功！”
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig20_course_grab_comic.png}
+\caption{新时代的软件危机：三个同学同时让 Agent 写抢课脚本并都显示“运行成功”，选课系统还算成功吗？\vtag}
+\end{figure}
+\srcnote{00:58:00--00:58:15}
+
+记 $x_i \in \{0, 1\}$ 表示第 $i$ 位同学是否实际抢到该名额（$i = 1, 2, 3$），则系统级正确的互斥不变量要求：
+
+\[
+\sum_{i=1}^{3} x_i \le 1, \qquad x_i \in \{0, 1\}
+\]
+
+其中：
+\begin{itemize}
+  \item $x_i = 1$ 表示第 $i$ 位同学的选课请求被系统最终确认并占用该唯一名额，否则为 $0$；
+  \item 不等式右端 $1$ 代表稀缺物理/制度资源（最后 1 个课程名额）的绝对上界；
+  \item 当三位同学各自“项目成功”（$\sum_{i=1}^{3} x_i = 3 > 1$）时，恰恰宣告编写选课系统的那位同学的项目彻底失败！
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig21_every_project_succeeds.png}
+\caption{“每个项目都能成功吗？”：过渡期、元宇宙里的赛博永生与作为碳基生命体存在的意义\vtag}
+\end{figure}
+\srcnote{00:58:30--00:58:45}
+
+这便把问题推向了更深的人性维度：假如我们给三位同学各发一个\textbf{数字版的蒋老师}，听讲和提问或许真的再也不用抢了；可如果大家想约蒋老师本人聊聊 Lab4 呢？作为碳基生命体，老师的一个中午终究只有那么长！\textbf{我们究竟愿意把多少生活搬进可以无限复制的数字世界，又有哪些事情执意想继续以碳基生命的方式去经历？}我们大概仍处在这个“项目有时成功、有时失败”的过渡期里；要想迈向每个项目都能成功的未来，得先想清楚——那个“最后一个名额”究竟代表什么。
+
+\section{国宴上的铝盘：从稀缺智力到“手边刚好有一把伞”}
+
+为了展望未来，课程在最后一章把视线拉回历史——毕竟在几百上千年的尺度上，人类的基因与基本情感并没有发生本质改变。在近 \textbf{200年} 前，\textbf{铝}曾是地球上最珍贵的金属之一。相传拿破仑三世举办国宴时，最尊贵的主宾用铝盘，次一等的客人只好屈尊用金盘；课堂展示的库珀·休伊特设计博物馆藏品（一套 \textbf{1860年} 的胸针和耳环）亲眼印证了这段历史——\textbf{当年是用黄金给铝做镶边的！}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig22_aluminum_brooch.png}
+\caption{拿破仑三世国宴铝盘传说与库珀·休伊特设计博物馆藏 1860 年铝金胸针及耳环\vtag}
+\end{figure}
+\srcnote{01:00:00--01:00:15}
+
+转折出现在 1886 年：22 岁的化学家霍尔（Charles Martin Hall）在自家柴房里发明了低成本从铝土矿电解炼铝的方法。从 \textbf{1888年} 到 \textbf{1893年} 的短短五年间，铝锭价格从每磅 \textbf{4.86美元} 断崖式暴跌至每磅 \textbf{0.78美元}：
+
+\[
+\delta_{\text{Al}} = \frac{p_{1888} - p_{1893}}{p_{1888}} = \frac{4.86 - 0.78}{4.86} \approx 84.0\%
+\]
+
+其中：
+\begin{itemize}
+  \item $p_{1888} = 4.86\text{ 美元/磅}$ 为电解炼铝大规模推广前夕 1888 年的铝锭价格；
+  \item $p_{1893} = 0.78\text{ 美元/磅}$ 为仅五年后 1893 年的铝锭价格（仅为原价的约 $16.0\%$）；
+  \item $\delta_{\text{Al}} \approx 84.0\%$ 为这段技术革命带来的价格跌幅，恰似今日推理成本与软件生产成本的雪崩。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig23_hall_aluminum_price.png}
+\caption{把铝变便宜的人挣了多少钱？霍尔电解法、1888--1893 价格崩落（4.86$\to$0.78 美元）与烤鱼铝箔盘\vtag}
+\end{figure}
+\srcnote{01:02:00--01:02:15}
+
+当年把铝变便宜的“卖铲人”霍尔赚得盆满钵满（光是留给母校的遗产就有 1,000 多万美元），正如今天卖 token 的基模厂、高估值的 AI 巨头一样。而真正耐人寻味的结局在今天：你花两块八毛钱在售货机买一罐可乐，或点一份锡纸烤鱼，吃完顺手就把铝箔盘和易拉罐扔进回收桶——\textbf{你享受到了当年国宴主宾的待遇，铝产业也依然庞大且生机勃勃，可你上一次点烤鱼的时候，想过铝吗？}
+
+\begin{knowledgebox}{看懂一阶导数，更要往二阶、三阶导数看}
+“什么行业现在好找工作就报什么专业”，就像炒股时看谁涨买谁，属于最直接也颇有道理的一阶观察；但当\textbf{智力本身变得像铝一样廉价且无处不在}，能源、算力与动态软件基础设施稳稳沉入底层之后，站在大学校园里的同学们不妨再往远处看一眼：在那个被智能与软件彻底包围的世界里，下一个真正稀缺且值得投入的行业与创造究竟是什么？
+\end{knowledgebox}
+
+课程最终在一幅令人无比动容的画面中缓缓落幕。请想象一下：从高处俯瞰雨中的校园，一个计算能力远远超过我们的超级智能（Superintelligence），安静地知道每个人在哪儿、要去哪儿、心里惦记着什么。假如它也恰好懂得人类的心愿，那么当全部磅礴的算力落到湖边两个刚下课的同学身上时，也许它只做了一件微不足道的小事：
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig24_superintelligence_finale.png}
+\caption{课程终幕：“我们将生活在一个被超级智能和软件环绕的世界里”——他们想再一起走一会儿，手边刚好有一把伞\vtag}
+\end{figure}
+\srcnote{01:06:45--01:07:06}
+
+\begin{importantbox}{全课终章：从“学籍管理系统”到雨中校园里的一把伞}
+“\textbf{他们想再一起走一会儿，手边刚好有一把伞。}”看到了这一点的同学，今天就可以提前体验这个正在到来的时代。下课了——本学期没有最后必须提交的作业，每一位同学都会通过；请带着这一学期学到的需求拆解、边界建模、特征测试与人类洞察，去亲身体会这个全新的时代。
+\end{importantbox}
+
+\begin{center}
+\begin{tabular}{p{3.0cm}p{5.2cm}p{5.2cm}}
+\toprule
+\textbf{维度} & \textbf{古法软件工程假设} & \textbf{生成式时代的现实迁移} \\
+\midrule
+代码与文档 & 代码太复杂，需另写静态文档辅助人类 & 代码即模型可随时查询；重点记录“为什么保留逗号” \\
+测试与可靠性 & 人工编写、发布后依赖人类值守救火 & 特征测试锁行为；Chaos Loop 预发布自主闭环演练 \\
+经验沉淀 & 写下几句通用金句或自动记忆禁令 & 保留可回滚的实验环境；用留出集验证 Skill 泛化 \\
+智力与软件形态 & 智力稀缺、软件长周期立项维护 & 智力如铝般便宜；除基座外大量软件即时演化、用后即抛 \\
+稀缺与核心挑战 & 如何把规定题目准确实现出来 & 拥有上下文与品味，在竞争资源下厘清“最后一个名额” \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}
